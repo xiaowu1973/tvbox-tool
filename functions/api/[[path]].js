@@ -580,11 +580,64 @@ function tryUnwrapSaltWrapped(raw) {
   return dec.decode(plain);
 }
 
-function tryDecryptContent(content, key) {
+/**
+ * 解析 "<base64(标记)>**<payload>" 形式的配置（kstore.vip 等站点常见）。
+ * 例：YmFzZTY0**eyJzcGlkZXIi...  →  base64("base64") + base64(JSON)
+ * 标记决定 payload 的解码方式；未知标记时按 base64 / hex 依次尝试。
+ * 失败返回 null。
+ */
+function tryUnwrapTagged(text) {
+  const t = String(text || '').trim();
+  const idx = t.indexOf('**');
+  if (idx <= 0) return null;
+
+  const tagRaw = t.slice(0, idx).trim();
+  if (!tagRaw || tagRaw.length > 64 || /\s/.test(tagRaw)) return null;
+
+  let tag = '';
+  try {
+    tag = dec.decode(base64ToBytes(tagRaw)).trim();
+  } catch {
+    return null;
+  }
+  if (!/^[A-Za-z0-9_\-]{2,24}$/.test(tag)) return null;
+
+  const payload = t.slice(idx + 2).trim();
+  if (!payload) return null;
+
+  const decoders = [];
+  if (tag === 'base64') decoders.push(() => dec.decode(base64ToBytes(payload)));
+  else if (tag === 'hex') decoders.push(() => dec.decode(hexToBytes(payload)));
+  // 未知标记（或标记与内容不符）时依次兜底
+  decoders.push(() => dec.decode(base64ToBytes(payload)));
+  decoders.push(() => dec.decode(hexToBytes(payload)));
+
+  for (const fn of decoders) {
+    try {
+      const out = fn();
+      if (out && out.trim()) return out;
+    } catch {}
+  }
+  return null;
+}
+
+function tryDecryptContent(content, key, depth = 0) {
   const text = String(content || '').trim();
   if (!text) return { ok: false };
+
   // 明文：能解析成 JSON
   if (parseLenientJson(text) !== null) return { ok: true, plain: text, encrypted: false };
+
+  // 标记式编码：<base64(tag)>**<payload>
+  if (depth < 2) {
+    const tagged = tryUnwrapTagged(text);
+    if (tagged !== null) {
+      const inner = tryDecryptContent(tagged, key, depth + 1);
+      if (inner.ok) return inner;
+      return { ok: true, plain: tagged, encrypted: true };
+    }
+  }
+
   // 密文（hex）
   if (!looksLikeCipher(text)) return { ok: false };
   const raw = hexToBytes(text);
