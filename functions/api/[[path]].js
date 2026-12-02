@@ -282,6 +282,21 @@ function aesEcbDecrypt(cipherBytes, keyBytes) {
   return pkcs7Unpad(out);
 }
 
+/** AES-128-CBC 解密（PKCS7）；IV 默认与密钥相同。失败返回 null */
+function aesCbcDecrypt(cipherBytes, keyBytes, ivBytes) {
+  if (!cipherBytes || cipherBytes.length === 0 || cipherBytes.length % 16 !== 0) return null;
+  const rk = expandDecryptKey(keyBytes);
+  const iv = ivBytes && ivBytes.length === 16 ? ivBytes : keyBytes;
+  const out = new Uint8Array(cipherBytes.length);
+  const block = new Uint8Array(16);
+  let prev = iv;
+  for (let off = 0; off < cipherBytes.length; off += 16) {
+    decryptBlockInto(cipherBytes, off, block, 0, rk);
+    for (let i = 0; i < 16; i++) out[off + i] = block[i] ^ prev[i];
+    prev = cipherBytes.subarray(off, off + 16);
+  }
+  return pkcs7Unpad(out);
+}
 // ======================= 编解码工具 =======================
 
 const enc = new TextEncoder();
@@ -428,6 +443,16 @@ function isPrivateHost(host) {
   return false;
 }
 
+// 抓取时依次尝试的 UA：很多 TVBox 源站只放行 okhttp（客户端 UA），浏览器 UA 反而 403
+const UA_PROFILES = [
+  { name: 'okhttp', ua: 'okhttp/3.15' },
+  {
+    name: 'browser',
+    ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+  },
+  { name: 'dalvik', ua: 'Dalvik/2.1.0 (Linux; U; Android 9; MIX 2S MIUI/9.6.27)' },
+];
+
 async function fetchUrl(url, maxBytes = PACK_MAX_FILE) {
   const u = String(url || '').trim();
   if (!/^https?:\/\//i.test(u)) return { ok: false, error: '地址必须以 http(s):// 开头' };
@@ -439,27 +464,44 @@ async function fetchUrl(url, maxBytes = PACK_MAX_FILE) {
   }
   if (isPrivateHost(parsed.hostname)) return { ok: false, error: '禁止访问内网/保留地址' };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
-  try {
-    const r = await fetch(u, {
-      signal: controller.signal,
-      redirect: 'follow',
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-        Accept: '*/*',
-      },
-    });
-    if (!r.ok) return { ok: false, status: r.status, error: 'HTTP ' + r.status };
-    const ab = await r.arrayBuffer();
-    if (ab.byteLength > maxBytes) return { ok: false, error: '内容过大' };
-    return { ok: true, body: new Uint8Array(ab), contentType: r.headers.get('content-type') || '' };
-  } catch (e) {
-    return { ok: false, error: e.name === 'AbortError' ? '请求超时' : String(e.message || e) };
-  } finally {
-    clearTimeout(timer);
+  let lastError = '请求失败';
+  let lastStatus = 0;
+
+  for (const profile of UA_PROFILES) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+    try {
+      const r = await fetch(u, {
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: {
+          'User-Agent': profile.ua,
+          Accept: '*/*',
+          'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+        },
+      });
+      if (!r.ok) {
+        // 403 多半是"只认客户端 UA"，换下一个 profile 再试；同时把对方原话带出来方便排查
+        lastStatus = r.status;
+        let detail = '';
+        try {
+          const t = await r.text();
+          detail = t.replace(/\s+/g, ' ').trim().slice(0, 80);
+        } catch {}
+        lastError = 'HTTP ' + r.status + (detail ? ' · ' + detail : '');
+        if (r.status === 403 || r.status === 401 || r.status === 404 || r.status === 451) continue;
+        return { ok: false, status: r.status, error: lastError };
+      }
+      const ab = await r.arrayBuffer();
+      if (ab.byteLength > maxBytes) return { ok: false, error: '内容过大' };
+      return { ok: true, body: new Uint8Array(ab), contentType: r.headers.get('content-type') || '', ua: profile.name };
+    } catch (e) {
+      lastError = e.name === 'AbortError' ? '请求超时' : String(e.message || e);
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  return { ok: false, status: lastStatus, error: lastError };
 }
 
 // ======================= 各接口实现 =======================
@@ -499,14 +541,60 @@ function splitPk(url) {
   return [s.slice(0, idx), s.slice(idx + 4)];
 }
 
+/**
+ * 解析 "$#<salt>#$<cipher><salt>" 形式的加密配置（kstore 等站点常见）。
+ * 算法：AES-128-CBC，key = salt 右侧补 '0' 到 16 位，IV = key。
+ * 失败返回 null。
+ */
+function tryUnwrapSaltWrapped(raw) {
+  if (!raw || raw.length < 8) return null;
+  if (raw[0] !== 0x24 || raw[1] !== 0x23) return null; // "$#"
+
+  let end = -1;
+  for (let i = 2; i < raw.length - 1; i++) {
+    if (raw[i] === 0x23 && raw[i + 1] === 0x24) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) return null;
+
+  const salt = dec.decode(raw.subarray(2, end));
+  if (!salt || salt.length === 0 || salt.length > 16) return null;
+
+  let body = raw.subarray(end + 2);
+  const saltBytes = enc.encode(salt);
+
+  // 去掉尾部重复的 salt（部分生成器会在末尾再拼一次）
+  if (
+    body.length > saltBytes.length &&
+    body.subarray(body.length - saltBytes.length).every((v, i) => v === saltBytes[i])
+  ) {
+    body = body.subarray(0, body.length - saltBytes.length);
+  }
+  if (body.length === 0 || body.length % 16 !== 0) return null;
+
+  const keyBytes = enc.encode((salt + '0000000000000000').slice(0, 16));
+  const plain = aesCbcDecrypt(body, keyBytes, keyBytes);
+  if (plain === null) return null;
+  return dec.decode(plain);
+}
+
 function tryDecryptContent(content, key) {
   const text = String(content || '').trim();
   if (!text) return { ok: false };
   // 明文：能解析成 JSON
   if (parseLenientJson(text) !== null) return { ok: true, plain: text, encrypted: false };
-  // 密文
+  // 密文（hex）
   if (!looksLikeCipher(text)) return { ok: false };
   const raw = hexToBytes(text);
+  if (!raw) return { ok: false };
+
+  // 1) "$#salt#$ ... salt" 包裹格式（AES-CBC，内嵌 salt 派生密钥）
+  const wrapped = tryUnwrapSaltWrapped(raw);
+  if (wrapped !== null) return { ok: true, plain: wrapped, encrypted: true };
+
+  // 2) 标准 AES-128-ECB（默认密钥或 ;pk; 指定的密码）
   const plain = aesEcbDecrypt(raw, enc.encode(key));
   if (plain === null) return { ok: false };
   return { ok: true, plain: dec.decode(plain), encrypted: true };
