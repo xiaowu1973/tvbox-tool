@@ -57,6 +57,13 @@
 //   const text = await (await fetch(configUrl)).text();
 //   const json = await decryptAndProcess(text, configUrl);   // 美化后的 JSON 字符串
 //
+// 一步到位（自动带 TVBox/okhttp User-Agent，适合 Node / QuickJS / TVBox 运行时）：
+//   import { fetchAndProcess } from './decrypt.js';
+//   const json = await fetchAndProcess('http://fish.y456y.com/');
+//
+// 注意：不少站点对浏览器 UA 返回 HTML、对 okhttp UA 才返回配置 JSON
+// （fish.y456y.com 就是如此）；浏览器里改不了 User-Agent，请用代理或后端转发。
+//
 // 需要兼容网页不认、但 TVBox 生态里常见的 Base64 / Gzip / hex / `**` 图片隐写时：
 //   const json = await decryptAndProcess(text, configUrl, { lenient: true });
 //
@@ -70,6 +77,10 @@ const PAD_LEN = 16;
 const IV_HEX_LEN = 26; // 13 个字符的 IV（hex 表示固定 26 位）
 const URL_SLASH_SLASH = '___URL_SLASH_SLASH___'; // 清理注释时用来保护 http(s)://
 const DECRYPT_FAILED = '解密失败或格式不支持';
+const HTML_ERROR =
+  '返回的是 HTML 页面，不是配置文件；请用 TVBox/okhttp 的 User-Agent 请求（可改用 fetchAndProcess）';
+// 很多站点对浏览器 UA 返回网页、对 okhttp 之类的 UA 才返回配置 JSON（如 fish.y456y.com）
+const DEFAULT_USER_AGENT = 'okhttp/3.15.0';
 
 /* ---------------------------------------------------------------------------
  * 基础工具
@@ -373,6 +384,9 @@ async function decodeStrictText(text, bytes = null) {
   // 图片隐写（饭太硬等）
   const imagePayload = extractImagePayload(text, bytes);
   if (imagePayload !== null) return imagePayload;
+
+  // 明显是网页（有些站点对浏览器 UA 返回 HTML，对 okhttp UA 才返回配置）
+  if (/^<(!doctype\s+html|html[\s>])/i.test(text)) throw new Error(HTML_ERROR);
 
   // `**` 编码标记格式（base64**…），解密结果同样原样返回
   const segments = decodeEncodedSegments(text);
@@ -815,6 +829,56 @@ export async function decryptAndProcess(rawText, sourceUrl, options = {}) {
 
   // 4. 美化输出
   return JSON.stringify(resolved, null, 2);
+}
+
+/* ---------------------------------------------------------------------------
+ * 八、带请求的便捷入口
+ *     很多站点对浏览器 UA 返回 HTML 页面、对 okhttp 之类 UA 才返回配置
+ *     （如 fish.y456y.com），所以这里默认带 TVBox/okhttp 的 User-Agent。
+ *     注意：浏览器里 User-Agent 是禁止修改的请求头，这两个函数适合
+ *     Node / QuickJS / TVBox JS 运行时；纯浏览器环境请走自己的代理。
+ * ------------------------------------------------------------------------- */
+
+/** 用合适的 UA 取回原始字节 */
+async function fetchConfigBytes(url, userAgent, fetchOptions = {}) {
+  const headers = {
+    accept: 'application/json, text/plain, */*',
+    ...(fetchOptions.headers || {}),
+  };
+  const ua = userAgent === null ? null : userAgent || DEFAULT_USER_AGENT;
+  if (ua) headers['user-agent'] = ua;
+
+  const res = await fetch(url, {
+    redirect: 'follow',
+    ...fetchOptions,
+    headers,
+  });
+  if (!res.ok) throw new Error(`请求失败：HTTP ${res.status} ${url}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/**
+ * 请求配置地址并解密（返回解密后的原始文本）。
+ * @param {string} url 配置地址
+ * @param {{userAgent?: string|null, fetchOptions?: RequestInit, lenient?: boolean}} [options]
+ * @returns {Promise<string>}
+ */
+export async function fetchConfigText(url, options = {}) {
+  const { userAgent, fetchOptions, ...decodeOptions } = options || {};
+  const bytes = await fetchConfigBytes(url, userAgent, fetchOptions);
+  return decryptConfigText(bytes, decodeOptions);
+}
+
+/**
+ * 请求配置地址、解密、补全相对地址并美化输出（一步到位）。
+ * @param {string} url 配置地址
+ * @param {{userAgent?: string|null, fetchOptions?: RequestInit, lenient?: boolean}} [options]
+ * @returns {Promise<string>} 美化后的 JSON
+ */
+export async function fetchAndProcess(url, options = {}) {
+  const { userAgent, fetchOptions, ...decodeOptions } = options || {};
+  const bytes = await fetchConfigBytes(url, userAgent, fetchOptions);
+  return decryptAndProcess(bytes, url, decodeOptions);
 }
 
 export default decryptAndProcess;
