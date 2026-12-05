@@ -1,337 +1,652 @@
-// ============================================================
-// TVBox 解密工具库 (JavaScript/WebCrypto 移植版)
-// 完整移植自 Python 原版逻辑
-// ============================================================
+// ============================================================================
+// TVBox 配置解密库
+// 与 https://bjq.catvod.site/（配置编辑器 - TVBox/猫影视）的解密逻辑保持一致
+// ============================================================================
+//
+// 说明：该网页是纯前端页面，真正的解密在它的后端接口：
+//   POST /api/decrypt          { url }      → { ok, data }        （按 URL 拉取并解密）
+//   POST /api/decrypt/upload   { content }  → { ok, type, data }  （上传文本解密）
+// 拿到的 data 再由前端 Cn(My(text)) 做一次宽松 JSON 修复，然后用 _y/wy 补全
+// "./" "../" 相对地址，最后美化输出。本文件按同样的流程用纯浏览器 API 实现。
+//
+// 与原 decrypt.js 的差异（实测结果，逐条验证过）：
+//   ✔ 支持：2423 自解密格式；纯 JSON（含整行 // 与 # 注释、尾随逗号、BOM）。
+//   ✘ 不支持：Base64、Gzip+Base64、十六进制 JSON、data: URL、
+//             `**` 分隔的多仓文本、块注释、行尾（非整行）注释。
+//   ⚙ 以上“不支持”的格式可以用 { lenient: true } 开启兜底（默认关闭，
+//     严格模式仍与网页逐字节一致；见第五节）。
+//   ✘ 不再使用旧版“猜”的固定 key（1234567890123456 / tvbox1234567890 …）。
+//   ✘ 不再按字段名（url/link/pic…）把任意相对地址补成绝对地址，
+//     只处理以 "./" 或 "../" 开头的字符串（和网页的 wy 完全一致）。
+//
+// 2423 格式（旧版理解是错的，这里是网页实际使用的算法）：
+//
+//   2423 <hex(key)> 2324 <hex(cipher)> <hex(iv)>
+//   │    │           │    │              └ 最后 26 个 hex 字符 = 13 字节 IV
+//   │    │           │    └ 密文
+//   │    │           └ 分隔符（"#$" 的 hex，即 0x23 0x24）
+//   │    └ key（"$#" 之后、"#$" 之前）
+//   └ 前缀（"$#" 的 hex，即 0x24 0x23）
+//
+//   · key / iv 先 hex→字节→UTF-8 字符串，再右补 '0'（0x30）到 16 字节，
+//     超过 16 字节则截断到 16 字节；
+//   · AES-128-CBC + PKCS#7 解密；
+//   · 解密结果如果仍然以 2423 开头，最多再解一层（网页实测最多连续解密 2 层）。
+//
+// 典型用法：
+//   import { decryptAndProcess } from './decrypt.js';
+//   const text = await (await fetch(configUrl)).text();
+//   const json = await decryptAndProcess(text, configUrl);   // 美化后的 JSON 字符串
+//
+// 需要兼容网页不认、但 TVBox 生态里常见的 Base64 / Gzip / hex / `**` 图片隐写时：
+//   const json = await decryptAndProcess(text, configUrl, { lenient: true });
+//
+// 只想拿到“网页后端返回的那段 data”而不做前端补全/美化：
+//   const data = await decryptConfigText(text);
+//   const data2 = await decryptConfigText(text, { lenient: true });
+// ============================================================================
 
-/**
- * 十六进制字符串转 Uint8Array
- */
-function hexToBytes(hex) {
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < hex.length; i += 2) {
-    bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
+const PAD_BYTE = 0x30; // '0'，key/iv 不足 16 字节时右侧补齐用的字符
+const PAD_LEN = 16;
+const IV_HEX_LEN = 26; // 13 个字符的 IV（hex 表示固定 26 位）
+const URL_SLASH_SLASH = '___URL_SLASH_SLASH___'; // 清理注释时用来保护 http(s)://
+const DECRYPT_FAILED = '解密失败或格式不支持';
+
+/* ---------------------------------------------------------------------------
+ * 基础工具
+ * ------------------------------------------------------------------------- */
+
+/** 十六进制字符串 → Uint8Array（允许前后空白，忽略大小写） */
+export function hexToBytes(hex) {
+  const h = String(hex).replace(/\s+/g, '');
+  if (h.length % 2 !== 0) throw new Error('hex 长度为奇数');
+  if (!/^[0-9a-fA-F]*$/.test(h)) throw new Error('包含非十六进制字符');
+  const out = new Uint8Array(h.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(h.substr(i * 2, 2), 16);
   }
-  return bytes;
+  return out;
+}
+
+/** Uint8Array → 十六进制字符串 */
+export function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** 把字符串 / Uint8Array / ArrayBuffer 统一转成文本 */
+function toText(input) {
+  if (typeof input === 'string') return input;
+  if (input instanceof Uint8Array) return new TextDecoder('utf-8').decode(input);
+  if (input instanceof ArrayBuffer) return new TextDecoder('utf-8').decode(new Uint8Array(input));
+  return String(input ?? '');
+}
+
+/** 去掉 UTF-8 BOM */
+function stripBom(text) {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
 /**
- * Uint8Array 转十六进制字符串
+ * key / iv 规整：截断到 16 字节，不足 16 字节右侧补 '0'（0x30）。
+ * 与网页一致 —— 实测 6、8、16、17、20 字符的 key 都能解开。
  */
-function bytesToHex(bytes) {
-  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+function normalizeKeyIv(bytes) {
+  const out = new Uint8Array(PAD_LEN).fill(PAD_BYTE);
+  out.set(bytes.subarray(0, PAD_LEN), 0);
+  return out;
 }
 
-/**
- * Base64 解码（支持 URL-safe）
- */
-function base64Decode(str) {
-  let s = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (s.length % 4) s += '=';
-  try {
-    const binary = atob(s);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return bytes;
-  } catch {
-    throw new Error('Base64 解码失败');
-  }
-}
-
-/**
- * Gzip 解压
- */
-async function gzipDecompress(bytes) {
-  const ds = new DecompressionStream('gzip');
-  const writer = ds.writable.getWriter();
-  writer.write(bytes);
-  writer.close();
-  const result = await new Response(ds.readable).arrayBuffer();
-  return new Uint8Array(result);
-}
-
-/**
- * AES-128-CBC 解密
- */
-async function aes128Decrypt(ciphertext, key, iv) {
+/** AES-128-CBC 解密（WebCrypto 会自动去掉 PKCS#7 填充） */
+async function aes128CbcDecrypt(cipherBytes, keyBytes, ivBytes) {
   const cryptoKey = await crypto.subtle.importKey(
-    'raw', key, { name: 'AES-CBC' }, false, ['decrypt']
+    'raw',
+    keyBytes,
+    { name: 'AES-CBC' },
+    false,
+    ['decrypt'],
   );
-  const decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-CBC', iv }, cryptoKey, ciphertext
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-CBC', iv: ivBytes },
+    cryptoKey,
+    cipherBytes,
   );
-  return new Uint8Array(decrypted);
+  return new Uint8Array(plain);
+}
+
+/* ---------------------------------------------------------------------------
+ * 一、2423 自解密格式
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 判断一段文本是不是 2423 加密格式（已 trim、已去 BOM）。
+ */
+export function is2423(text) {
+  return /^2423/i.test(text);
 }
 
 /**
- * 尝试 2423/2324 hex 形态解密
+ * 解密一层 2423（解密失败会抛错）。
+ * @param {string} text 形如 2423<hex(key)>2324<hex(cipher)><hex(iv)>
+ * @returns {Promise<string>} UTF-8 明文（已 trim）
  */
-async function tryDecrypt2423Hex(content, sourceUrl) {
-  const match = content.match(/^2423([0-9a-fA-F]+)2324/);
-  if (!match) return null;
-  const hex = match[1];
-  if (hex.length < 32) return null;
-  const bytes = hexToBytes(hex);
-  // 前16字节IV，16字节后开始是密文
-  const iv = bytes.slice(0, 16);
-  const cipher = bytes.slice(16);
-  // 尝试多种 key 派生
-  const keys = [
-    new TextEncoder().encode("1234567890123456"),
-    new TextEncoder().encode("tvbox1234567890"),
-    new TextEncoder().encode("iptvbox12345678"),
-    iv,
-  ];
-  for (const key of keys) {
+export async function decrypt2423Once(text) {
+  const s = stripBom(toText(text)).trim();
+  if (!is2423(s)) throw new Error('不是 2423 格式');
+
+  // 注意：分隔符只在 2423 之后找第一个，且整段 hex 中间不能有换行/空格
+  const sep = s.indexOf('2324', 4);
+  if (sep < 0) throw new Error('缺少 2324 分隔符');
+
+  const keyHex = s.slice(4, sep);
+  const rest = s.slice(sep + 4);
+  if (rest.length <= IV_HEX_LEN) throw new Error('密文长度不足');
+  if (rest.length % 2 !== 0) throw new Error('密文 hex 长度为奇数');
+
+  // IV 固定取最后 26 个 hex 字符（13 字节），剩余部分才是密文
+  const ivHex = rest.slice(-IV_HEX_LEN);
+  const cipherHex = rest.slice(0, -IV_HEX_LEN);
+
+  const key = normalizeKeyIv(hexToBytes(keyHex));
+  const iv = normalizeKeyIv(hexToBytes(ivHex));
+  const cipherBytes = hexToBytes(cipherHex);
+  if (cipherBytes.length === 0 || cipherBytes.length % 16 !== 0) {
+    throw new Error('密文长度不是 16 的倍数');
+  }
+
+  const plainBytes = await aes128CbcDecrypt(cipherBytes, key, iv);
+  return new TextDecoder('utf-8').decode(plainBytes).trim();
+}
+
+/**
+ * 连续解密 2423，最多 maxPass 层（网页实测为 2 层）。
+ * 若 maxPass 层解完仍以 2423 开头，则原样返回（网页也是把这段文本直接吐出来）。
+ */
+export async function decrypt2423Config(text, maxPass = 2) {
+  let s = stripBom(toText(text)).trim();
+  for (let pass = 0; pass < maxPass && is2423(s); pass++) {
+    s = await decrypt2423Once(s);
+  }
+  return s;
+}
+
+/* ---------------------------------------------------------------------------
+ * 二、纯文本 JSON 的清理（与网页后端一致）
+ *     · 删除整行注释：一行去掉左侧空白后以 // 或 # 开头 → 整行删除
+ *     · 删除尾随逗号：,}  ,]  （允许中间有空白）
+ *     · 行尾注释（{"a":1} // x）与块注释都不支持
+ * ------------------------------------------------------------------------- */
+
+/** 网页后端的 JSON 清理逻辑 */
+export function cleanConfigText(text) {
+  const lines = stripBom(toText(text))
+    .split('\n')
+    .filter((line) => {
+      const t = line.trimStart();
+      return !t.startsWith('//') && !t.startsWith('#');
+    });
+  return lines
+    .join('\n')
+    .replace(/,(\s*[}\]])/g, '$1')
+    .trim();
+}
+
+function tryJsonParse(text) {
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, value: undefined };
+  }
+}
+
+/**
+ * 严格模式核心逻辑（= 网页后端 /api/decrypt）：
+ *   1. 去 BOM + trim；
+ *   2. 以 2423 开头 → AES 解密（最多 2 层），解密结果原样返回（不再做 JSON 清理）；
+ *   3. 否则先直接 JSON.parse，成功就原样返回；
+ *   4. 失败再按 cleanConfigText 清理后解析，成功返回清理后的文本；
+ *   5. 仍失败 → 抛错（网页返回“解密失败或格式不支持”）。
+ */
+async function decodeStrictText(text) {
+  // 2423：解密后直接返回，网页不做后续 JSON 校验（解出来不是 JSON 也照样返回）
+  if (is2423(text)) {
     try {
-      const plain = await aes128Decrypt(cipher.buffer, key.slice(0, 16), iv);
-      const text = new TextDecoder().decode(plain).trim();
-      if (text.startsWith('{') || text.startsWith('[')) return text;
-    } catch {}
-  }
-  return null;
-}
-
-/**
- * 尝试 2423/2324 plain 形态解密
- */
-async function tryDecrypt2423Plain(content, sourceUrl) {
-  const match = content.match(/^2423(.+)2324$/s);
-  if (!match) return null;
-  const inner = match[1];
-  try {
-    const decoded = atob(inner);
-    if (decoded.trim().startsWith('{') || decoded.trim().startsWith('[')) return decoded.trim();
-  } catch {}
-  // 尝试 hex
-  try {
-    const bytes = hexToBytes(inner);
-    const text = new TextDecoder().decode(bytes);
-    if (text.trim().startsWith('{') || text.trim().startsWith('[')) return text.trim();
-  } catch {}
-  return null;
-}
-
-/**
- * 尝试 Base64 解码
- */
-function tryBase64Decode(content) {
-  try {
-    const decoded = atob(content.replace(/-/g, '+').replace(/_/g, '/'));
-    if (decoded.trim().startsWith('{') || decoded.trim().startsWith('[')) return decoded.trim();
-  } catch {}
-  return null;
-}
-
-/**
- * 尝试 Gzip + Base64
- */
-async function tryGzipBase64(content) {
-  try {
-    const bytes = base64Decode(content);
-    const decompressed = await gzipDecompress(bytes);
-    const text = new TextDecoder().decode(decompressed).trim();
-    if (text.startsWith('{') || text.startsWith('[')) return text;
-  } catch {}
-  return null;
-}
-
-/**
- * 尝试 AES-128-CBC + Base64
- */
-async function tryAesBase64(content, sourceUrl) {
-  try {
-    const bytes = base64Decode(content);
-    if (bytes.length < 32) return null;
-    const iv = bytes.slice(0, 16);
-    const cipher = bytes.slice(16);
-    const keys = [
-      new TextEncoder().encode("1234567890123456"),
-      new TextEncoder().encode("tvbox1234567890"),
-      new TextEncoder().encode("iptvbox12345678"),
-    ];
-    for (const key of keys) {
-      try {
-        const plain = await aes128Decrypt(cipher.buffer, key.slice(0, 16), iv);
-        const text = new TextDecoder().decode(plain).trim();
-        if (text.startsWith('{') || text.startsWith('[')) return text;
-      } catch {}
-    }
-  } catch {}
-  return null;
-}
-
-/**
- * 递归查找并解密（对应 Python 的 find_result）
- * 拿到响应文本后，先删除注释换行和空格再处理
- */
-async function findResult(rawBytes, sourceUrl) {
-  // 如果输入是 bytes，转成 string
-  let content = typeof rawBytes === 'string' ? rawBytes : new TextDecoder().decode(rawBytes);
-  content = content.trim();
-
-  // 0. 先删除注释换行和空格
-  content = cleanJsonComments(content);
-  content = collapseWhitespace(content);
-
-  // 1. 先尝试直接 JSON 解析
-  try {
-    JSON.parse(content);
-    return content;
-  } catch {}
-
-  // 2. 尝试 2423/2324 hex
-  const r1 = await tryDecrypt2423Hex(content, sourceUrl);
-  if (r1) return r1;
-
-  // 3. 尝试 2423/2324 plain
-  const r2 = await tryDecrypt2423Plain(content, sourceUrl);
-  if (r2) return r2;
-
-  // 4. 尝试 AES + Base64
-  const r3 = await tryAesBase64(content, sourceUrl);
-  if (r3) return r3;
-
-  // 5. 尝试 Gzip + Base64
-  const r4 = await tryGzipBase64(content);
-  if (r4) return r4;
-
-  // 6. 尝试 Base64
-  const r5 = tryBase64Decode(content);
-  if (r5) return r5;
-
-  // 7. 尝试 ** 分隔符
-  if (content.includes('**')) {
-    const parts = content.split('**');
-    for (const part of parts) {
-      const trimmed = part.trim();
-      if (trimmed.length > 10) {
-        const sub = await findResult(trimmed, sourceUrl);
-        if (sub && (sub.trim().startsWith('{') || sub.trim().startsWith('['))) return sub;
-      }
+      return await decrypt2423Config(text);
+    } catch (err) {
+      throw new Error(DECRYPT_FAILED, { cause: err });
     }
   }
 
-  // 8. 如果什么都不是，返回原始内容
-  return content;
+  if (tryJsonParse(text).ok) return text;
+
+  const cleaned = cleanConfigText(text);
+  if (tryJsonParse(cleaned).ok) return cleaned;
+
+  throw new Error(DECRYPT_FAILED);
 }
 
 /**
- * 删除注释（对应 Python 的 clean_json_comments）
+ * 解密配置文本。
+ *
+ * 默认严格模式，行为和网页完全一致；传 `{ lenient: true }` 时，严格模式失败后
+ * 会再尝试网页并不支持、但 TVBox 生态里常见的几种格式（见第五节）作为兜底。
+ *
+ * @param {string|Uint8Array|ArrayBuffer} rawText 配置原文
+ * @param {{lenient?: boolean}} [options]
+ * @returns {Promise<string>} 解密 / 清理后的文本
  */
-function cleanJsonComments(text) {
-  // 删除 // 单行注释
-  text = text.replace(/\/\/.*$/gm, '');
-  // 删除 /* */ 多行注释
-  text = text.replace(/\/\*[\s\S]*?\*\//g, '');
-  return text;
-}
+export async function decryptConfigText(rawText, options = {}) {
+  const text = stripBom(toText(rawText)).trim();
+  if (!text) throw new Error('内容为空');
 
-/**
- * 压缩空白（对应 Python 的 collapse_whitespace）
- */
-function collapseWhitespace(text) {
-  return text.replace(/\s+/g, ' ').trim();
-}
-
-/**
- * 提取 JSON 片段（对应 Python 的 extract_json）
- */
-function extractJson(text) {
-  text = cleanJsonComments(text);
-  // 尝试找到 { } 或 [ ] 的完整 JSON
-  const patterns = [
-    /\{[\s\S]*\}/,
-    /\[[\s\S]*\]/,
-  ];
-  for (const pat of patterns) {
-    const match = text.match(pat);
-    if (match) {
-      try {
-        JSON.parse(match[0]);
-        return match[0];
-      } catch {}
-    }
-  }
-  return text;
-}
-
-/**
- * 过滤 JSON 字段（对应 Python 的 filter_json）
- */
-function filterJson(jsonStr) {
   try {
-    const obj = JSON.parse(jsonStr);
-    // 递归过滤空值
-    function clean(node) {
-      if (Array.isArray(node)) {
-        return node.map(clean).filter(v => v !== null && v !== undefined && v !== '');
-      }
-      if (node && typeof node === 'object') {
-        const result = {};
-        for (const [k, v] of Object.entries(node)) {
-          if (v === null || v === undefined || v === '') continue;
-          result[k] = clean(v);
+    return await decodeStrictText(text);
+  } catch (err) {
+    if (!options || !options.lenient) throw err;
+
+    // 宽松模式：原始字节本身就是 gzip 的情况
+    if (rawText instanceof Uint8Array || rawText instanceof ArrayBuffer) {
+      const bytes = rawText instanceof Uint8Array ? rawText : new Uint8Array(rawText);
+      if (isGzip(bytes)) {
+        try {
+          const got = await finalizeLenientCandidate(await bytesToConfigText(bytes));
+          if (got) return got;
+        } catch {
+          /* 继续尝试其它方式 */
         }
-        return result;
       }
-      return node;
     }
-    const cleaned = clean(obj);
-    return JSON.stringify(cleaned, null, 2);
-  } catch {
-    return jsonStr;
+
+    const got = await decodeLenientText(text);
+    if (got) return got;
+    throw err;
   }
 }
 
-/**
- * 路径补全（对应 Python 的 absolutize_json）
- */
-function absolutizeJson(jsonStr, baseUrl) {
-  try {
-    const obj = JSON.parse(jsonStr);
-    const base = new URL(baseUrl);
-    function resolve(node) {
-      if (Array.isArray(node)) {
-        return node.map(resolve);
-      }
-      if (node && typeof node === 'object') {
-        const result = {};
-        for (const [k, v] of Object.entries(node)) {
-          if (typeof v === 'string' && (k === 'url' || k === 'link' || k === 'src' || k === 'pic' || k === 'img' || k.endsWith('Url') || k.endsWith('Link'))) {
-            try {
-              result[k] = new URL(v, base).toString();
-            } catch {
-              result[k] = v;
+
+/* ---------------------------------------------------------------------------
+ * 三、宽松 JSON 修复（网页前端 Cn / My 的等价实现）
+ *     网页拿到后端 data 后还会再修一次，因此像尾随逗号、单引号、
+ *     行内注释、JSON 后面的多余文字都能被修掉。
+ *     下面三个函数是从网页 bundle 中 1:1 移植的算法。
+ * ------------------------------------------------------------------------- */
+
+/** 删除整行注释（与网页 zy 一致） */
+function stripCommentLines(text) {
+  return text
+    .split('\n')
+    .filter((line) => {
+      const t = line.trimStart();
+      return !t.startsWith('//') && !t.startsWith('#');
+    })
+    .join('\n');
+}
+
+/** 删除行内 // 注释（与网页 Oy 一致，能识别字符串里的 // 和 // { ... }） */
+function stripInlineComments(text) {
+  let out = '';
+  let i = 0;
+  const len = text.length;
+  let inString = false;
+  let quote = '';
+  let skipDepth = 0;
+
+  while (i < len) {
+    const ch = text[i];
+
+    // 跳过 // 后面被注释掉的整个 { ... } 对象
+    if (skipDepth > 0) {
+      if (ch === '{') {
+        skipDepth += 1;
+      } else if (ch === '}') {
+        skipDepth -= 1;
+        if (skipDepth === 0) {
+          i += 1;
+          while (i < len && (text[i] === ',' || text[i] === ' ' || text[i] === '\t')) i += 1;
+          if (i < len && out.length > 0) {
+            const prev = out[out.length - 1];
+            const next = text[i];
+            if ((prev === '}' || prev === ']') && (next === '{' || next === '[' || next === '"')) {
+              out += ',';
             }
-          } else {
-            result[k] = resolve(v);
           }
+          continue;
         }
-        return result;
       }
-      return node;
+      i += 1;
+      continue;
     }
-    const resolved = resolve(obj);
-    return JSON.stringify(resolved, null, 2);
-  } catch {
-    return jsonStr;
+
+    // 字符串内部：原样保留
+    if (inString) {
+      if (ch === '\\' && i + 1 < len) {
+        out += ch + text[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        inString = false;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      out += ch;
+      i += 1;
+      continue;
+    }
+
+    // 字符串开始
+    if ((ch === '"' || ch === "'") && (i === 0 || text[i - 1] !== '\\')) {
+      inString = true;
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+
+    // 行内 // 注释
+    if (ch === '/' && i + 1 < len && text[i + 1] === '/') {
+      i += 2;
+      while (i < len && (text[i] === ' ' || text[i] === '\t')) i += 1;
+      // // { ... } 这种“注释掉一个对象”的写法
+      if (i < len && text[i] === '{') {
+        skipDepth = 1;
+        i += 1;
+        while (out.length > 0 && /[,\s]/.test(out[out.length - 1])) out = out.slice(0, -1);
+        continue;
+      }
+      while (i < len && text[i] !== '\n') i += 1;
+      if (i < len) {
+        out += '\n';
+        i += 1;
+      }
+      continue;
+    }
+
+    out += ch;
+    i += 1;
   }
+  return out;
+}
+
+/** 单引号字符串 → 双引号字符串（与网页 Ay 一致） */
+function singleToDoubleQuotes(text) {
+  let out = '';
+  let i = 0;
+  const len = text.length;
+  let inString = false;
+
+  while (i < len) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === '\\' && i + 1 < len) {
+        out += ch + text[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === '"') {
+        inString = false;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "'") {
+      i += 1;
+      let value = '';
+      while (i < len) {
+        if (text[i] === '\\' && i + 1 < len) {
+          value += text[i] + text[i + 1];
+          i += 2;
+          continue;
+        }
+        if (text[i] === "'") {
+          i += 1;
+          break;
+        }
+        value += text[i] === '"' ? '\\"' : text[i];
+        i += 1;
+      }
+      out += `"${value}"`;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
 }
 
 /**
- * 主入口：解密并处理（对应 Python 的 decrypt_and_process）
- * 拿到响应文本后 → 删除注释换行空格 → 处理 → 格式化输出
+ * 宽松修复 JSON 文本（网页 My 的等价实现）：
+ * 删注释 → 保护 http(s):// → 删行内注释 → 还原 http:// → 单引号转双引号
+ * → 截断到最后一个 } / ] → 去尾随逗号。
  */
-export async function decryptAndProcess(rawText, sourceUrl) {
-  // Step 1: 删除注释
-  let cleaned = cleanJsonComments(rawText);
-  // Step 2: 递归解密（过程中会压缩空白）
-  let decrypted = await findResult(cleaned, sourceUrl);
-  // Step 3: 提取 JSON 片段
-  let extracted = extractJson(decrypted);
-  // Step 4: 过滤字段 + 格式化
-  let filtered = filterJson(extracted);
-  // Step 5: 路径补全 + 最终格式化输出
-  let final = absolutizeJson(filtered, sourceUrl);
-  return final;
+export function repairConfigText(text) {
+  if (typeof text !== 'string') return text;
+  let s = stripCommentLines(text).trim();
+  s = s.replace(/https?:\/\//g, (m) => m.replace('//', URL_SLASH_SLASH));
+  s = stripInlineComments(s);
+  s = s.split(URL_SLASH_SLASH).join('//');
+  s = singleToDoubleQuotes(s);
+  const end = Math.max(s.lastIndexOf('}'), s.lastIndexOf(']'));
+  if (end >= 0) s = s.slice(0, end + 1);
+  return s.replace(/,(\s*[}\]])/g, '$1');
 }
+
+/**
+ * 解析配置文本（网页 Cn 的等价实现）。
+ * @returns {{ok: boolean, value: any}} 失败时 ok=false
+ */
+export function parseConfig(text) {
+  if (typeof text !== 'string' || !text.trim()) return { ok: false, value: null };
+  const direct = tryJsonParse(text.trim());
+  if (direct.ok) return direct;
+  const repaired = tryJsonParse(repairConfigText(text));
+  return repaired;
+}
+
+/* ---------------------------------------------------------------------------
+ * 四、地址补全（网页 _y / wy 的等价实现）
+ *     只处理以 "./" 或 "../" 开头的字符串，其它相对地址（如 jar/x.jar）保持原样。
+ * ------------------------------------------------------------------------- */
+
+/** 由配置 URL 推出所在目录（网页 _y） */
+export function baseDirOf(sourceUrl) {
+  if (sourceUrl == null || typeof sourceUrl !== 'string' || !sourceUrl.trim()) return '';
+  const s = sourceUrl.trim();
+  try {
+    const url = new URL(s);
+    const path = url.pathname || '/';
+    const dir = path === '/' ? '' : path.replace(/\/[^/]*$/, '');
+    return url.origin + dir + '/';
+  } catch {
+    return s.endsWith('/') ? s : s + '/';
+  }
+}
+
+/** 递归把 "./" "../" 相对地址补成绝对地址（网页 wy） */
+export function resolveRelativeUrls(value, baseDir) {
+  if (baseDir == null || typeof baseDir !== 'string' || !baseDir.trim()) return value;
+  const base = baseDir.trim().endsWith('/') ? baseDir.trim() : baseDir.trim() + '/';
+
+  const walk = (node) => {
+    if (typeof node === 'string') {
+      if (/^https?:\/\//i.test(node)) return node;
+      if (node.startsWith('./') || node.startsWith('../')) {
+        try {
+          return new URL(node, base).href;
+        } catch {
+          return node;
+        }
+      }
+      return node;
+    }
+    if (Array.isArray(node)) return node.map(walk);
+    if (node !== null && typeof node === 'object') {
+      const out = {};
+      for (const key of Object.keys(node)) out[key] = walk(node[key]);
+      return out;
+    }
+    return node;
+  };
+
+  return walk(value);
+}
+
+/* ---------------------------------------------------------------------------
+ * 五、【可选】宽松模式：网页不支持的格式（默认关闭，不影响严格模式）
+ *     仅在 decryptConfigText(raw, { lenient: true }) 时作为兜底尝试：
+ *       · data:...;base64,... 前缀
+ *       · Base64 / Base64URL
+ *       · Gzip（原始字节或 Base64 后的 gzip）
+ *       · 纯十六进制 JSON
+ *       · `**` 分隔的多仓文本 / 图片隐写（图片二进制 + ** + Base64）
+ *     只接受最终能解析成 JSON 的结果，避免把乱码当成配置返回。
+ * ------------------------------------------------------------------------- */
+
+const MAX_LENIENT_DEPTH = 3;
+
+function isGzip(bytes) {
+  return bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+}
+
+async function gunzipBytes(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前环境不支持 gzip 解压');
+  const stream = new DecompressionStream('gzip');
+  const writer = stream.writable.getWriter();
+  await writer.write(bytes);
+  await writer.close();
+  const buf = await new Response(stream.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+/** 字节 → 文本，自动识别 gzip 魔数 1f 8b 并解压 */
+async function bytesToConfigText(bytes) {
+  let data = bytes;
+  if (isGzip(data)) {
+    try {
+      data = await gunzipBytes(data);
+    } catch {
+      /* 解压失败就按原文处理 */
+    }
+  }
+  return new TextDecoder('utf-8').decode(data).trim();
+}
+
+/** Base64 / Base64URL → 字节（宽松模式用） */
+export function base64ToBytes(text) {
+  let s = String(text).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  const mod = s.length % 4;
+  if (mod === 1) throw new Error('Base64 长度不合法');
+  if (mod) s += '='.repeat(4 - mod);
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(s)) throw new Error('包含非 Base64 字符');
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** 宽松模式候选结果：必须能落到 JSON 才算成功 */
+async function finalizeLenientCandidate(text) {
+  let s = stripBom(String(text)).trim();
+  if (!s) return null;
+  try {
+    if (is2423(s)) s = await decrypt2423Config(s);
+    if (tryJsonParse(s).ok) return s;
+    const cleaned = cleanConfigText(s);
+    if (tryJsonParse(cleaned).ok) return cleaned;
+  } catch {
+    /* 不是有效候选 */
+  }
+  return null;
+}
+
+/**
+ * 宽松解码：依次尝试 Base64 / Gzip / hex / `**` 分隔，返回 JSON 文本或 null。
+ * @param {string|Uint8Array} rawText
+ * @param {number} [depth] 内部递归深度
+ * @returns {Promise<string|null>}
+ */
+export async function decodeLenientText(rawText, depth = 0) {
+  const s = stripBom(toText(rawText)).trim();
+  if (!s) return null;
+
+  // 1) 本身就能用（含 2423 与网页的清理规则）
+  const direct = await finalizeLenientCandidate(s);
+  if (direct) return direct;
+
+  // 2) data:...;base64, 前缀
+  const dataUrl = /^data:[^,]*;base64,/i.exec(s);
+  const b64Text = dataUrl ? s.slice(dataUrl[0].length) : s;
+
+  // 3) Base64 / Gzip+Base64
+  if (b64Text.length >= 8) {
+    try {
+      const got = await finalizeLenientCandidate(await bytesToConfigText(base64ToBytes(b64Text)));
+      if (got) return got;
+    } catch {
+      /* 继续尝试其它方式 */
+    }
+  }
+
+  // 4) 纯十六进制
+  if (/^[0-9a-fA-F]+$/.test(s) && s.length % 2 === 0) {
+    try {
+      const got = await finalizeLenientCandidate(await bytesToConfigText(hexToBytes(s)));
+      if (got) return got;
+    } catch {
+      /* 继续尝试其它方式 */
+    }
+  }
+
+  // 5) `**` 分隔：多仓文本 / 图片隐写（有效载荷通常在最后，从后往前试）
+  if (depth < MAX_LENIENT_DEPTH && s.includes('**')) {
+    const parts = s
+      .split('**')
+      .map((p) => p.trim())
+      .filter((p) => p.length >= 8);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const got = await decodeLenientText(parts[i], depth + 1);
+      if (got) return got;
+    }
+  }
+
+  return null;
+}
+
+/* ---------------------------------------------------------------------------
+ * 六、主入口：与网页“粘贴/上传配置 → 解密 → 显示 JSON”的结果保持一致
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 解密并处理 TVBox 配置。
+ * @param {string|Uint8Array} rawText 配置原文（fetch 到的文本 / 上传的文件内容）
+ * @param {string} [sourceUrl] 配置来源 URL，用于补全 "./" "../" 相对地址
+ * @param {{lenient?: boolean}} [options] 传 { lenient: true } 时开启网页不支持格式的兜底
+ * @returns {Promise<string>} 美化后的 JSON；若解密结果不是 JSON，则原样返回该文本
+ * @throws {Error} 内容既不是 2423 也不是可解析的 JSON 时抛出“解密失败或格式不支持”
+ */
+export async function decryptAndProcess(rawText, sourceUrl, options = {}) {
+  // 1. 后端逻辑：2423 解密 / JSON 清理（options.lenient 时附带宽松兜底）
+  const decrypted = await decryptConfigText(rawText, options);
+
+  // 2. 前端逻辑：宽松解析（不是 JSON 就原样展示）
+  const parsed = parseConfig(decrypted);
+  if (!parsed.ok) return decrypted;
+
+  // 3. 前端逻辑：补全 "./" "../" 相对地址
+  const resolved = sourceUrl ? resolveRelativeUrls(parsed.value, baseDirOf(sourceUrl)) : parsed.value;
+
+  // 4. 美化输出
+  return JSON.stringify(resolved, null, 2);
+}
+
+export default decryptAndProcess;
