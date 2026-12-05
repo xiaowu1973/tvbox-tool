@@ -10,7 +10,8 @@
 // "./" "../" 相对地址，最后美化输出。本文件按同样的流程用纯浏览器 API 实现。
 //
 // 与原 decrypt.js 的差异（实测结果，逐条验证过）：
-//   ✔ 支持：2423 自解密格式；`**` 编码标记格式（base64**…）；纯 JSON
+//   ✔ 支持：2423 自解密格式；`**` 编码标记格式（base64**…）；
+//           图片隐写（图片二进制 + ** + Base64，如饭太硬）；纯 JSON
 //           （含整行 // 与 # 注释、尾随逗号、BOM）。
 //   ✘ 不支持：裸 Base64、Gzip+Base64、十六进制 JSON、data: URL、
 //             块注释、行尾（非整行）注释。
@@ -42,6 +43,14 @@
 //   · 标记后的各段逐段 Base64 解码并首尾相接；
 //   · 兼容 URL-safe 与缺失的 = 填充，非 Base64 字符会被忽略；
 //   · 例：\nYmFzZTY0**eyJzcGlkZXIiOiJodHRwczovG… （YmFzZTY0 = "base64"）
+//
+// 图片隐写格式（例如 http://www.饭太硬.net/tv ）：
+//
+//   <JPEG/PNG/GIF/BMP/WEBP 图片二进制> ** <base64(JSON)>
+//
+//   · 取最后一个 "**" 之后的内容做 Base64 解码即可；
+//   · 用 fetch 时建议传 arrayBuffer()（字节）给本库，识别最稳；
+//     传 text() 的字符串也能识别（二进制字节会变成 U+FFFD，据此判断）。
 //
 // 典型用法：
 //   import { decryptAndProcess } from './decrypt.js';
@@ -240,6 +249,79 @@ export function decodeEncodedSegments(text) {
 }
 
 /* ---------------------------------------------------------------------------
+ * 二·附、图片隐写：图片二进制 + "**" + Base64（饭太硬等接口）
+ *     网页遇到图片配置也能解（它按 Content-Type/魔数识别），这里按魔数 + 文本特征识别。
+ *     · 传 Uint8Array/ArrayBuffer 时按图片魔数（JPEG/PNG/GIF/BMP/WEBP）判断；
+ *     · 传字符串时（fetch().text() 的结果）二进制字节会变成 U+FFFD，
+ *       因此看到 "**" 前面有替换字符就按图片隐写处理。
+ * ------------------------------------------------------------------------- */
+
+/** 判断字节流是不是常见图片格式 */
+export function imageKind(bytes) {
+  if (!bytes || bytes.length < 12) return null;
+  const b = bytes;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'gif';
+  if (b[0] === 0x42 && b[1] === 0x4d) return 'bmp';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'webp';
+  return null;
+}
+
+/** 从图片字节里取最后一个 "**" 之后的内容并 Base64 解码 */
+function extractImagePayloadFromBytes(bytes) {
+  for (let i = bytes.length - 2; i >= 0; i--) {
+    if (bytes[i] === 0x2a && bytes[i + 1] === 0x2a) {
+      const tail = new TextDecoder('utf-8').decode(bytes.subarray(i + 2)).trim();
+      if (!tail) return null;
+      try {
+        return decodeBase64Loose(tail) || null;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+/** 从“被当成文本读进来”的图片里取 "**" 之后的内容 */
+function extractImagePayloadFromText(text) {
+  const idx = text.lastIndexOf('**');
+  if (idx < 0) return null;
+  const tail = text.slice(idx + 2).trim();
+  if (!tail) return null;
+  try {
+    return decodeBase64Loose(tail) || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 图片隐写提取；不是图片返回 null。
+ * 网页在图片分支会先去注释、再 JSON.parse + 紧凑序列化（与 `**` 编码标记分支不同），
+ * 这里保持一致。
+ * @param {string} text 文本形式的内容
+ * @param {Uint8Array|null} bytes 原始字节（如果调用方给的是字节）
+ */
+export function extractImagePayload(text, bytes = null) {
+  let decoded = null;
+  if (bytes && imageKind(bytes)) {
+    decoded = extractImagePayloadFromBytes(bytes);
+  }
+  // fetch().text() 读二进制图片时，无效字节会变成 U+FFFD
+  if (decoded === null && text.includes('\uFFFD') && text.includes('**')) {
+    decoded = extractImagePayloadFromText(text);
+  }
+  if (decoded === null) return null;
+
+  // 与网页一致：去注释 / 尾随逗号后重新序列化成紧凑 JSON
+  const parsed = tryJsonParse(cleanConfigText(decoded));
+  return parsed.ok ? JSON.stringify(parsed.value) : decoded;
+}
+
+/* ---------------------------------------------------------------------------
  * 三、纯文本 JSON 的清理（与网页后端一致）
  *     · 删除整行注释：一行去掉左侧空白后以 // 或 # 开头 → 整行删除
  *     · 删除尾随逗号：,}  ,]  （允许中间有空白）
@@ -272,11 +354,13 @@ function tryJsonParse(text) {
  * 严格模式核心逻辑（= 网页后端 /api/decrypt）：
  *   1. 去 BOM + trim；
  *   2. 以 2423 开头 → AES 解密（最多 2 层），解密结果原样返回（不再做 JSON 清理）；
- *   3. 否则先直接 JSON.parse，成功就原样返回；
- *   4. 失败再按 cleanConfigText 清理后解析，成功返回清理后的文本；
- *   5. 仍失败 → 抛错（网页返回“解密失败或格式不支持”）。
+ *   3. 图片隐写（图片二进制 + ** + Base64）→ 取 ** 之后的 Base64 解码；
+ *   4. `**` 编码标记格式（base64**…）→ 逐段 Base64 解码；
+ *   5. 否则先直接 JSON.parse，成功就原样返回；
+ *   6. 失败再按 cleanConfigText 清理后解析，成功返回清理后的文本；
+ *   7. 仍失败 → 抛错（网页返回“解密失败或格式不支持”）。
  */
-async function decodeStrictText(text) {
+async function decodeStrictText(text, bytes = null) {
   // 2423：解密后直接返回，网页不做后续 JSON 校验（解出来不是 JSON 也照样返回）
   if (is2423(text)) {
     try {
@@ -285,6 +369,10 @@ async function decodeStrictText(text) {
       throw new Error(DECRYPT_FAILED, { cause: err });
     }
   }
+
+  // 图片隐写（饭太硬等）
+  const imagePayload = extractImagePayload(text, bytes);
+  if (imagePayload !== null) return imagePayload;
 
   // `**` 编码标记格式（base64**…），解密结果同样原样返回
   const segments = decodeEncodedSegments(text);
@@ -302,31 +390,37 @@ async function decodeStrictText(text) {
  * 解密配置文本。
  *
  * 默认严格模式，行为和网页完全一致；传 `{ lenient: true }` 时，严格模式失败后
- * 会再尝试网页并不支持、但 TVBox 生态里常见的几种格式（见第五节）作为兜底。
+ * 会再尝试网页并不支持、但 TVBox 生态里常见的几种格式（见第六节）作为兜底。
+ *
+ * 提示：图片隐写（饭太硬等）用 `await res.arrayBuffer()` 传字节最稳；
+ * 用 `res.text()` 得到字符串也能识别（二进制会变成 U+FFFD）。
  *
  * @param {string|Uint8Array|ArrayBuffer} rawText 配置原文
  * @param {{lenient?: boolean}} [options]
  * @returns {Promise<string>} 解密 / 清理后的文本
  */
 export async function decryptConfigText(rawText, options = {}) {
+  const bytes =
+    rawText instanceof Uint8Array
+      ? rawText
+      : rawText instanceof ArrayBuffer
+        ? new Uint8Array(rawText)
+        : null;
   const text = stripBom(toText(rawText)).trim();
   if (!text) throw new Error('内容为空');
 
   try {
-    return await decodeStrictText(text);
+    return await decodeStrictText(text, bytes);
   } catch (err) {
     if (!options || !options.lenient) throw err;
 
     // 宽松模式：原始字节本身就是 gzip 的情况
-    if (rawText instanceof Uint8Array || rawText instanceof ArrayBuffer) {
-      const bytes = rawText instanceof Uint8Array ? rawText : new Uint8Array(rawText);
-      if (isGzip(bytes)) {
-        try {
-          const got = await finalizeLenientCandidate(await bytesToConfigText(bytes));
-          if (got) return got;
-        } catch {
-          /* 继续尝试其它方式 */
-        }
+    if (bytes && isGzip(bytes)) {
+      try {
+        const got = await finalizeLenientCandidate(await bytesToConfigText(bytes));
+        if (got) return got;
+      } catch {
+        /* 继续尝试其它方式 */
       }
     }
 
