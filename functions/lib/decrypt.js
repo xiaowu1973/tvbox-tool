@@ -10,11 +10,12 @@
 // "./" "../" 相对地址，最后美化输出。本文件按同样的流程用纯浏览器 API 实现。
 //
 // 与原 decrypt.js 的差异（实测结果，逐条验证过）：
-//   ✔ 支持：2423 自解密格式；纯 JSON（含整行 // 与 # 注释、尾随逗号、BOM）。
-//   ✘ 不支持：Base64、Gzip+Base64、十六进制 JSON、data: URL、
-//             `**` 分隔的多仓文本、块注释、行尾（非整行）注释。
+//   ✔ 支持：2423 自解密格式；`**` 编码标记格式（base64**…）；纯 JSON
+//           （含整行 // 与 # 注释、尾随逗号、BOM）。
+//   ✘ 不支持：裸 Base64、Gzip+Base64、十六进制 JSON、data: URL、
+//             块注释、行尾（非整行）注释。
 //   ⚙ 以上“不支持”的格式可以用 { lenient: true } 开启兜底（默认关闭，
-//     严格模式仍与网页逐字节一致；见第五节）。
+//     严格模式仍与网页逐字节一致；见第六节）。
 //   ✘ 不再使用旧版“猜”的固定 key（1234567890123456 / tvbox1234567890 …）。
 //   ✘ 不再按字段名（url/link/pic…）把任意相对地址补成绝对地址，
 //     只处理以 "./" 或 "../" 开头的字符串（和网页的 wy 完全一致）。
@@ -32,6 +33,15 @@
 //     超过 16 字节则截断到 16 字节；
 //   · AES-128-CBC + PKCS#7 解密；
 //   · 解密结果如果仍然以 2423 开头，最多再解一层（网页实测最多连续解密 2 层）。
+//
+// `**` 编码标记格式（例如 https://8815.kstore.vip/tvbox/wmz）：
+//
+//   <base64(编码名)> ** <base64(内容)> [ ** <base64(内容)> … ]
+//
+//   · 编码名通常是 base64 / base32 / base16（大小写不敏感）；
+//   · 标记后的各段逐段 Base64 解码并首尾相接；
+//   · 兼容 URL-safe 与缺失的 = 填充，非 Base64 字符会被忽略；
+//   · 例：\nYmFzZTY0**eyJzcGlkZXIiOiJodHRwczovG… （YmFzZTY0 = "base64"）
 //
 // 典型用法：
 //   import { decryptAndProcess } from './decrypt.js';
@@ -170,7 +180,67 @@ export async function decrypt2423Config(text, maxPass = 2) {
 }
 
 /* ---------------------------------------------------------------------------
- * 二、纯文本 JSON 的清理（与网页后端一致）
+ * 二、`**` 编码标记格式（实测网页确实支持，最初探测时漏掉了）
+ *
+ *     <base64(编码名)> ** <base64(内容)> [ ** <base64(内容)> … ]
+ *
+ *   · 编码名一般是 base64 / base32 / base16（大小写不敏感）；
+ *   · 标记之后可以有任意多段，逐段 Base64 解码后首尾相接；
+ *   · 各段兼容 URL-safe（- _）与缺失的 = 填充，非 Base64 字符会被忽略；
+ *   · 若第一段解码出来不是 base 开头的编码名，则要求它是合法 JSON，
+ *     此时网页只返回最后一段的解码结果；
+ *   · 例如：\nYmFzZTY0**eyJzcGlkZXIiOiJodHRwczovG…
+ *           （YmFzZTY0 是 "base64" 的 Base64）
+ * ------------------------------------------------------------------------- */
+
+const CODEC_MARKER = /^base(16|32|64)/;
+
+/** 宽松 Base64 解码：忽略非 Base64 字符，兼容 URL-safe 与缺失填充 */
+function decodeBase64Loose(text) {
+  let s = String(text).replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  s = s.replace(/[^A-Za-z0-9+/=]/g, '').replace(/=+$/, '');
+  const mod = s.length % 4;
+  if (mod === 1) throw new Error('Base64 长度不合法');
+  if (mod) s += '='.repeat(4 - mod);
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes).trim();
+}
+
+/**
+ * 解析 `**` 编码标记格式；不匹配时返回 null（不抛错）。
+ * @param {string} text
+ * @returns {string|null}
+ */
+export function decodeEncodedSegments(text) {
+  const s = stripBom(toText(text)).trim();
+  if (!s.includes('**')) return null;
+
+  const parts = s.split('**').map((p) => p.trim());
+  if (parts.length < 2 || !parts[0]) return null;
+
+  let decoded;
+  try {
+    decoded = parts.map(decodeBase64Loose);
+  } catch {
+    return null;
+  }
+
+  // 标准写法：第一段是编码名（base64 / base32 / base16），后面全部是内容
+  if (CODEC_MARKER.test(decoded[0].toLowerCase())) {
+    const payload = decoded.slice(1).join('');
+    return payload || null;
+  }
+
+  // 没有编码名：第一段必须是合法 JSON，网页只返回最后一段
+  if (tryJsonParse(decoded[0]).ok) return decoded[decoded.length - 1] || null;
+
+  return null;
+}
+
+/* ---------------------------------------------------------------------------
+ * 三、纯文本 JSON 的清理（与网页后端一致）
  *     · 删除整行注释：一行去掉左侧空白后以 // 或 # 开头 → 整行删除
  *     · 删除尾随逗号：,}  ,]  （允许中间有空白）
  *     · 行尾注释（{"a":1} // x）与块注释都不支持
@@ -215,6 +285,10 @@ async function decodeStrictText(text) {
       throw new Error(DECRYPT_FAILED, { cause: err });
     }
   }
+
+  // `**` 编码标记格式（base64**…），解密结果同样原样返回
+  const segments = decodeEncodedSegments(text);
+  if (segments !== null) return segments;
 
   if (tryJsonParse(text).ok) return text;
 
@@ -264,7 +338,7 @@ export async function decryptConfigText(rawText, options = {}) {
 
 
 /* ---------------------------------------------------------------------------
- * 三、宽松 JSON 修复（网页前端 Cn / My 的等价实现）
+ * 四、宽松 JSON 修复（网页前端 Cn / My 的等价实现）
  *     网页拿到后端 data 后还会再修一次，因此像尾随逗号、单引号、
  *     行内注释、JSON 后面的多余文字都能被修掉。
  *     下面三个函数是从网页 bundle 中 1:1 移植的算法。
@@ -454,7 +528,7 @@ export function parseConfig(text) {
 }
 
 /* ---------------------------------------------------------------------------
- * 四、地址补全（网页 _y / wy 的等价实现）
+ * 五、地址补全（网页 _y / wy 的等价实现）
  *     只处理以 "./" 或 "../" 开头的字符串，其它相对地址（如 jar/x.jar）保持原样。
  * ------------------------------------------------------------------------- */
 
@@ -502,7 +576,7 @@ export function resolveRelativeUrls(value, baseDir) {
 }
 
 /* ---------------------------------------------------------------------------
- * 五、【可选】宽松模式：网页不支持的格式（默认关闭，不影响严格模式）
+ * 六、【可选】宽松模式：网页不支持的格式（默认关闭，不影响严格模式）
  *     仅在 decryptConfigText(raw, { lenient: true }) 时作为兜底尝试：
  *       · data:...;base64,... 前缀
  *       · Base64 / Base64URL
@@ -623,7 +697,7 @@ export async function decodeLenientText(rawText, depth = 0) {
 }
 
 /* ---------------------------------------------------------------------------
- * 六、主入口：与网页“粘贴/上传配置 → 解密 → 显示 JSON”的结果保持一致
+ * 七、主入口：与网页“粘贴/上传配置 → 解密 → 显示 JSON”的结果保持一致
  * ------------------------------------------------------------------------- */
 
 /**
