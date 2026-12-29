@@ -1,0 +1,25 @@
+{
+  "说明": "首页卡片由本文件自动生成。新增接口：1) 把接口 JSON 放进 ext/ 目录；2) 在 interfaces 数组里增加一项。title=卡片标题，file=ext 下的文件名。url 可选：省略时默认使用 /ext/文件名；填写时可指定自定义地址（若要更短，如 /new.json，还需在根目录 _redirects 中添加对应规则）。badge、description、meta 可选；tone 可填 violet；icon 可选 tv、chat、bolt、globe、folder、play，默认 tv。提交到 main 后 xw73.pages.dev 会自动重新部署。",
+  "interfaces": [
+    {
+      "title": "config.json",
+      "file": "config.json",
+      "url": "/config.json",
+      "badge": "主接口",
+      "description": "配置中心 · 主用接口",
+      "icon": "tv",
+      "tone": "blue",
+      "meta": "JSON 配置 · 可直接粘贴"
+    },
+    {
+      "title": "老张.json",
+      "file": "老张.json",
+      "url": "/laozhang.json",
+      "badge": "老张接口",
+      "description": "老张维护 · 备用接口",
+      "icon": "chat",
+      "tone": "violet",
+      "meta": "JSON 配置 · 可直接粘贴"
+    }
+  ]
+}

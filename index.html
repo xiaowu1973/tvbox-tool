@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>小武 TVBox · 接口主页</title>
-  <meta name="description" content="小武 TVBox 接口主页，收录 config.json 与老张.json 两个接口，支持一键复制，一页直达。">
+  <meta name="description" content="小武 TVBox 接口主页，接口由 interfaces.json 清单自动生成，支持一键复制、在线检测，一页直达。">
   <meta name="keywords" content="TVBox,接口,小武,config.json,老张,接口主页,TVBox接口">
   <meta name="author" content="xiaowu1973">
   <meta name="robots" content="index, follow">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="小武 TVBox">
   <meta property="og:title" content="小武 TVBox · 接口主页">
-  <meta property="og:description" content="两个接口，一页直达。点击卡片复制地址，粘贴到 TVBox 即可使用。">
+  <meta property="og:description" content="TVBox 接口合集，一页直达。点击卡片复制地址，粘贴到 TVBox 即可使用。">
   <meta property="og:url" content="https://xw73.pages.dev/">
   <meta property="og:locale" content="zh_CN">
   <meta name="twitter:card" content="summary">
@@ -157,6 +157,17 @@
 
     /* ---------- 接口卡片 ---------- */
     .apis { display: flex; flex-direction: column; gap: 14px; }
+    .api-empty {
+      padding: 28px 20px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 20px;
+      background: rgba(15, 23, 42, .35);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+      text-align: center;
+    }
+    .api-empty a { color: #93c5fd; font-weight: 600; }
     .api-card {
       position: relative;
       padding: 24px;
@@ -431,7 +442,7 @@
       </div>
 
       <h1>接口主页<span class="accent">.</span></h1>
-      <p class="lede">两个接口，一页直达。点击卡片复制地址，粘贴到 TVBox 即可使用。</p>
+      <p class="lede">接口合集，一页直达。点击卡片复制地址，粘贴到 TVBox 即可使用。</p>
 
       <nav class="quick" aria-label="相关链接">
         <a class="quick-link" href="https://github.com/xiaowu1973/tvbox-tool" target="_blank" rel="noopener noreferrer">
@@ -446,83 +457,48 @@
     </header>
 
     <main>
-      <section class="apis" aria-label="TVBox 接口列表">
-        <article class="api-card reveal delay-1" data-json="/config.json">
-          <div class="api-top">
-            <div class="api-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5c-1.7 0-3 1.3-3 3v9c0 1.7 1.3 3 3 3h8c1.7 0 3-1.3 3-3v-9c0-1.7-1.3-3-3-3H8z"></path><path d="M9.5 9l2.7 1.7L9.5 12.4z" fill="currentColor" stroke="none"></path><path d="M7 3l1.5-1.5M17 3l-1.5-1.5"></path></svg>
-            </div>
-            <div class="api-info">
-              <div class="api-head">
-                <h2>config.json</h2>
-                <span class="badge">主接口</span>
-              </div>
-              <p class="api-sub">配置中心 · 主用接口</p>
-            </div>
-            <span class="status" data-state="loading" aria-live="polite"><i class="dot"></i><span class="status-text">检测中…</span></span>
-          </div>
-
-          <div class="api-url">
-            <span class="url-label">接口地址</span>
-            <code data-origin="/config.json">/config.json</code>
-          </div>
-
-          <div class="api-foot">
-            <span class="api-meta">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
-              JSON 配置 · 可直接粘贴
-            </span>
-            <div class="actions">
-              <button type="button" class="btn btn-copy" data-copy="/config.json" aria-label="复制 config.json 接口地址">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                <span>复制地址</span>
-              </button>
-              <a class="btn btn-open" href="/config.json" target="_blank" rel="noopener" aria-label="在新标签页打开 config.json">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg>
-                打开
-              </a>
-            </div>
-          </div>
-        </article>
-
-        <article class="api-card reveal delay-2" data-json="/laozhang.json">
-          <div class="api-top">
-            <div class="api-icon violet" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.5h10M7 12h6M6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v9.6a2.2 2.2 0 0 1-2.2 2.2H8.4L4 21V6.2A2.2 2.2 0 0 1 6.2 4z"></path><circle cx="16.4" cy="12" r="1" fill="currentColor" stroke="none"></circle></svg>
-            </div>
-            <div class="api-info">
-              <div class="api-head">
-                <h2>老张.json</h2>
-                <span class="badge violet">老张接口</span>
-              </div>
-              <p class="api-sub">老张维护 · 备用接口</p>
-            </div>
-            <span class="status" data-state="loading" aria-live="polite"><i class="dot"></i><span class="status-text">检测中…</span></span>
-          </div>
-
-          <div class="api-url">
-            <span class="url-label">接口地址</span>
-            <code data-origin="/laozhang.json">/laozhang.json</code>
-          </div>
-
-          <div class="api-foot">
-            <span class="api-meta">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
-              JSON 配置 · 可直接粘贴
-            </span>
-            <div class="actions">
-              <button type="button" class="btn btn-copy" data-copy="/laozhang.json" aria-label="复制老张接口地址">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                <span>复制地址</span>
-              </button>
-              <a class="btn btn-open" href="/laozhang.json" target="_blank" rel="noopener" aria-label="在新标签页打开老张接口">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg>
-                打开
-              </a>
-            </div>
-          </div>
-        </article>
+      <section class="apis" id="apis" aria-label="TVBox 接口列表" aria-live="polite">
+        <div class="api-empty" id="api-loading">正在读取接口清单…</div>
+        <noscript><div class="api-empty">请启用 JavaScript 以显示接口清单。</div></noscript>
       </section>
+
+      <template id="api-card-template">
+        <article class="api-card reveal">
+          <div class="api-top">
+            <div class="api-icon" aria-hidden="true"></div>
+            <div class="api-info">
+              <div class="api-head">
+                <h2></h2>
+                <span class="badge"></span>
+              </div>
+              <p class="api-sub"></p>
+            </div>
+            <span class="status" data-state="loading" aria-live="polite"><i class="dot"></i><span class="status-text">检测中…</span></span>
+          </div>
+
+          <div class="api-url">
+            <span class="url-label">接口地址</span>
+            <code data-origin=""></code>
+          </div>
+
+          <div class="api-foot">
+            <span class="api-meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+              <span class="api-meta-text">JSON 配置 · 可直接粘贴</span>
+            </span>
+            <div class="actions">
+              <button type="button" class="btn btn-copy" data-copy="">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>复制地址</span>
+              </button>
+              <a class="btn btn-open" href="#" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"></path></svg>
+                打开
+              </a>
+            </div>
+          </div>
+        </article>
+      </template>
 
       <section class="guide reveal delay-3" aria-labelledby="guide-title">
         <h2 class="section-title" id="guide-title">使用步骤</h2>
@@ -564,6 +540,17 @@
     (() => {
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const API_LIST_URL = '/interfaces.json';
+
+      /* 清单里的 icon 字段可选以下值，未填时使用默认电视图标 */
+      const ICONS = {
+        tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5c-1.7 0-3 1.3-3 3v9c0 1.7 1.3 3 3 3h8c1.7 0 3-1.3 3-3v-9c0-1.7-1.3-3-3-3H8z"></path><path d="M9.5 9l2.7 1.7L9.5 12.4z" fill="currentColor" stroke="none"></path><path d="M7 3l1.5-1.5M17 3l-1.5-1.5"></path></svg>',
+        chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8.5h10M7 12h6M6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v9.6a2.2 2.2 0 0 1-2.2 2.2H8.4L4 21V6.2A2.2 2.2 0 0 1 6.2 4z"></path><circle cx="16.4" cy="12" r="1" fill="currentColor" stroke="none"></circle></svg>',
+        bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11l-1 8.5 8.5-12H12l1-8z"></path></svg>',
+        globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"></path></svg>',
+        folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2.5h7A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10z"></path></svg>',
+        play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor" stroke="none"></path></svg>'
+      };
 
       const toastEl = $('#toast');
       let toastTimer = 0;
@@ -574,17 +561,21 @@
         toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2200);
       }
 
-      /* 将卡片内的地址补全为当前域名的完整 URL */
-      $$('.api-card').forEach((card) => {
-        const path = card.dataset.json;
-        $$('[data-origin]', card).forEach((el) => {
-          el.textContent = window.location.origin + path;
-        });
-      });
-
-      /* 页面加载耗时 */
-      const loadMs = Math.round(performance.now());
-      $('#time').textContent = '页面加载耗时 ' + loadMs + ' 毫秒';
+      function showNotice(message, withLink = false) {
+        const mount = $('#apis');
+        const box = document.createElement('div');
+        box.className = 'api-empty';
+        box.textContent = message;
+        if (withLink) {
+          const link = document.createElement('a');
+          link.href = API_LIST_URL;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = '查看 interfaces.json';
+          box.append(' ', link);
+        }
+        mount.replaceChildren(box);
+      }
 
       async function copyText(text) {
         if (navigator.clipboard && window.isSecureContext) {
@@ -603,13 +594,12 @@
         if (!ok) throw new Error('copy failed');
       }
 
-      $$('[data-copy]').forEach((btn) => {
+      function bindCopyButton(btn) {
         btn.addEventListener('click', async () => {
           const label = $('span', btn);
           const original = '复制地址';
-          const url = window.location.origin + btn.dataset.copy;
           try {
-            await copyText(url);
+            await copyText(btn.dataset.copy);
             btn.classList.add('copied');
             if (label) label.textContent = '已复制';
             toast('接口地址已复制到剪贴板');
@@ -623,7 +613,7 @@
             }, 1800));
           }
         });
-      });
+      }
 
       /* 检测接口是否可访问，并读取站点数量 */
       async function inspectApi(card) {
@@ -646,7 +636,107 @@
           window.clearTimeout(timer);
         }
       }
-      $$('.api-card').forEach(inspectApi);
+
+      function getInterfaceItems(manifest) {
+        if (Array.isArray(manifest)) return manifest;
+        if (manifest && Array.isArray(manifest.interfaces)) return manifest.interfaces;
+        return [];
+      }
+
+      function defaultApiPath(file) {
+        const parts = String(file || '').split('/').filter(Boolean).map(encodeURIComponent);
+        return parts.length ? '/ext/' + parts.join('/') : '';
+      }
+
+      /* 从 interfaces.json 读取清单并生成接口卡片 */
+      async function renderInterfaces() {
+        const mount = $('#apis');
+        const template = $('#api-card-template');
+        if (!mount || !template) return;
+
+        let manifest;
+        try {
+          const res = await fetch(API_LIST_URL + '?v=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          manifest = await res.json();
+        } catch (error) {
+          showNotice('接口清单加载失败，请检查 interfaces.json 是否存在且为合法 JSON。', true);
+          console.warn('接口清单加载失败', error);
+          return;
+        }
+
+        const items = getInterfaceItems(manifest).filter((item) => item && typeof item === 'object');
+        if (!items.length) {
+          showNotice('清单里还没有接口，请在 interfaces.json 的 interfaces 数组中添加。');
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        items.forEach((item, index) => {
+          const title = String(item.title || item.name || item.file || '未命名接口');
+          const customPath = typeof item.url === 'string' ? item.url.trim() : '';
+          const path = customPath || defaultApiPath(item.file);
+          if (!path) return;
+
+          let fullUrl;
+          try {
+            fullUrl = new URL(path, window.location.origin).href;
+          } catch (error) {
+            console.warn('接口地址无效：' + path, error);
+            return;
+          }
+
+          const card = template.content.firstElementChild.cloneNode(true);
+          card.dataset.json = path;
+          card.style.animationDelay = (0.07 + index * 0.07).toFixed(2) + 's';
+
+          $('h2', card).textContent = title;
+          const badge = $('.badge', card);
+          const badgeText = String(item.badge || '').trim();
+          if (badgeText) badge.textContent = badgeText; else badge.remove();
+          if (item.tone === 'violet') badge.classList.add('violet');
+
+          const desc = $('.api-sub', card);
+          const descText = String(item.description || item.desc || '').trim();
+          if (descText) desc.textContent = descText; else desc.remove();
+
+          const icon = $('.api-icon', card);
+          if (item.tone === 'violet') icon.classList.add('violet');
+          const iconName = String(item.icon || (item.tone === 'violet' ? 'chat' : 'tv')).toLowerCase();
+          icon.innerHTML = ICONS[iconName] || ICONS.tv;
+
+          const code = $('[data-origin]', card);
+          code.dataset.origin = path;
+          code.textContent = fullUrl;
+
+          const copyBtn = $('[data-copy]', card);
+          copyBtn.dataset.copy = fullUrl;
+          copyBtn.setAttribute('aria-label', '复制 ' + title + ' 接口地址');
+          bindCopyButton(copyBtn);
+
+          const openLink = $('.btn-open', card);
+          openLink.href = fullUrl;
+          openLink.setAttribute('aria-label', '在新标签页打开 ' + title);
+
+          const metaEl = $('.api-meta-text', card);
+          if (metaEl) metaEl.textContent = String(item.meta || 'JSON 配置 · 可直接粘贴');
+
+          fragment.appendChild(card);
+        });
+
+        if (!fragment.childElementCount) {
+          showNotice('清单中没有可用的接口，请检查每个接口是否填写了 file 或 url。');
+          return;
+        }
+        mount.replaceChildren(fragment);
+        $$('.api-card', mount).forEach(inspectApi);
+      }
+
+      /* 页面加载耗时 */
+      const loadMs = Math.round(performance.now());
+      $('#time').textContent = '页面加载耗时 ' + loadMs + ' 毫秒';
+
+      renderInterfaces();
 
       /* Cloudflare 节点信息（仅显示给访问者本人） */
       (async () => {
