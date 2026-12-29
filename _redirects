@@ -1,3 +1,10 @@
-# Short interface URLs — served by Cloudflare Pages
+# 短接口地址（同域 200 重写，由 Cloudflare Pages 处理）
 /config.json /ext/config.json 200
 /laozhang.json /ext/%E8%80%81%E5%BC%A0.json 200
+
+# 接口中的相对依赖（./jar、./js、./img、./lib、./py）映射到 /ext 下
+/jar/* /ext/jar/:splat 200
+/js/* /ext/js/:splat 200
+/img/* /ext/img/:splat 200
+/lib/* /ext/lib/:splat 200
+/py/* /ext/py/:splat 200
