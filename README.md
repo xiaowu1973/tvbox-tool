@@ -1,5 +1,7 @@
 # TVBox 接口抓取工具
 
+https://tvbox-tool.pages.dev/
+
 一个部署在 Cloudflare Pages 上的 TVBox 接口抓取工具，支持模拟 TVBox 访问环境、多种 UA 指纹切换、自动解密和格式化输出。
 
 ## ✨ 功能特性
