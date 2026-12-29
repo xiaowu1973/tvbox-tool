@@ -277,6 +277,21 @@
       "api": "https://so.yinpai.xyz/api.php?type=xunlei"
     },
     {
+      "key": "push_agent1",
+      "name": "UC盘",
+      "type": 3,
+      "api": "./py/网盘搜索.py",
+      "ext": {
+        "mode": "uc,quark,fj,lz,yd"
+      }
+    },
+    {
+      "key": "pansoui",
+      "api": "http://so.yinpai.xyz/wanpan.php?type=quark|uc|baidu|tianyi|xunlei|123",
+      "name": "盘寻",
+      "type": 4
+    },    
+    {
       "key": "觅盘",
       "name": "觅盘",
       "type": 3,
