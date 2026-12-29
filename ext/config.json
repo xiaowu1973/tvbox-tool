@@ -88,11 +88,17 @@
       "api": "./py/Emby4K.py"
     },
     {
+      "key": "看客TV",
+      "name": "看客",
+      "type": 3,
+      "api": "./py/看客TV.py"
+    },
+    {
       "key": "西瓜",
       "name": "西瓜",
       "type": 3,
       "api": "./py/西瓜视频.py"
-    },
+    },    
     {
       "key": "瓜籽",
       "name": "瓜籽",
