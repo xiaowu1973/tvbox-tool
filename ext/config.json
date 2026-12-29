@@ -1,7 +1,7 @@
 {
-  "spider": "https://fastlink.cokey.xyz/f/oe4WF9/wmz.jar;md5;a0b99680ae145dbe99f36f428eed708a",
+  "spider": "./jar/vod.jar;md5;a0b99680ae145dbe99f36f428eed708a",
   "wallpaper": "http://127.0.0.1:9978/proxy?do=wallpaper",
-  "logo": "https://pic7.fukit.cn/autoupload/gE6Y0Af2tjXBCNig6CtNDI12_FRYNb81z6UPhMWD8iI/20251224/dJkT/1080X1080/logo.jpg/webp",
+  "logo": "./img/logo.jpg",
   "danmaku": "http://127.0.0.1:9978/proxy?do=danmaku&name={name}&episode={episode}",
   "lives": [
     {
@@ -22,17 +22,12 @@
       "ua": "okhttp/3.15",
       "epg": "http://epg.112114.xyz/?ch={name}&date={date}&serverTimeZone=Asia%2FHong_Kong",
       "logo": "https://zztv.store/logo.png"      
-    },
-    {
-      "name": "经典电视剧",
-      "type": 0,
-      "url": "https://wp.kayyw.com/f/XOpgIZ/%E7%BB%8F%E5%85%B8%E7%94%B5%E8%A7%86%E5%89%A7.txt",
-      "timeout": 10
-    },
+    },    
     {
       "name": "经典剧场",
       "type": 0,
-      "url": "https://wget.la/https://github.com/xiaowu1973/xiaosa/blob/main/json/经典剧场.json"
+      "url": "./lib/经典剧场.json",
+      "timeout": 10      
     }
   ],
   "sites": [
@@ -73,140 +68,140 @@
       "searchable": 0,
       "quickSearch": 0,
       "filterable": 1
-    },
+    },    
     {
       "key": "1905",
       "name": "1905",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/3c451c3b2ebb0cd75ce410002e2e7982.py"
+      "api": "./py/1905.py"
     },
     {
       "key": "Acfun",
       "name": "Acfun",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/8c2e94c782beb741de2114c6c5f81e79.py"
+      "api": "./py/Acfun.py"
     },
     {
       "key": "Emby4K",
       "name": "Emby4K",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/f0b3fcea62e9c2f2ac3b6329445156c3.py"
+      "api": "./py/Emby4K.py"
     },
     {
       "key": "西瓜",
       "name": "西瓜",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/8759ea47a1df400500b6b57b9a43155c.py"
+      "api": "./py/西瓜视频.py"
     },
     {
       "key": "瓜籽",
       "name": "瓜籽",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/9ca9f4984c69028348ce826fe3c5d926.py"
+      "api": "./py/瓜子视频.py"
     },
     {
       "key": "看客",
       "name": "看客",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/2928ade01cf1b354d0f9cfa262506dcc.py"
+      "api": "./py/看客影视.py"
     },
     {
       "key": "小鹿",
       "name": "小鹿",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/e7f46736029799c81aa28b0b797cb72a.py"
+      "api": "./py/小鹿快看.py"
     },
     {
       "key": "河豚",
       "name": "河豚",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/6169ca6ed705e80dc606ebe34ec594cb.py"
+      "api": "./py/河豚4K.py"
     },
     {
       "name": "豆花",
       "key": "豆花",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/c3ea4fe2ed0342cc6432b0329da76d87.py"
+      "api": "./py/豆花电影.py"
     },
     {
       "name": "洛雪",
       "key": "洛雪",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/5c0847922c8e8096eeb8687035667049.py"
+      "api": "./py/洛雪TV.py"
     },
     {
       "name": "蜗牛",
       "key": "蜗牛",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/52f9e44020ae6d03f102917a16cc9a9c.py"
+      "api": "./py/蜗牛影院.py"
     },
     {
       "name": "袋鼠",
       "key": "袋鼠",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/921fdc802c55374547f2f1bc702e7b28.py"
+      "api": "./py/袋鼠影视.py"
     },
     {
       "key": "藤藤",
       "name": "腾讯",
       "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/xiaowu1973/py/blob/main/ext/js/drpy2.min.js",
-      "ext": "https://gh-proxy.org/https://github.com/xiaowu1973/py/blob/main/ext/js/腾讯视频.js"
+      "api": "./lib/drpy2.min.js",
+      "ext": "./js/腾讯.js"
     },
     {
       "key": "橘汁",
       "name": "橘汁",
       "type": 3,
-      "api": "https://mpimg.cn/down.php/9a77fbfdf66962bb95202e05bc5d551f.py"
+      "api": "./py/橘汁影视.py"
     },
     {
-      "key": "哔哩哔哩",
+      "key": "哔哩影视",
       "name": "哔哩",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/d6dc53363a71fd8c39b8be665d884517.py"
+      "api": "./py/哔哩影视.py"
     },
     {
       "key": "椰子",
       "name": "椰子",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/00d2c2b1f00269354f1ec838663fa8f2.py"
+      "api": "./py/椰子4K.py"
     },
     {
       "key": "蜜蜂",
       "name": "蜜蜂",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/a3938f57c45d092b407d8c571bb6fdb7.py"
+      "api": "./py/蜜蜂影院.py"
     },
     {
       "key": "极速",
       "name": "极速",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/be883db8f07d5a57bb87658ad06aeb25.py"
+      "api": "./py/极速追剧.py"
     },
     {
       "key": "看看鸭",
       "name": "看鸭",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/703c3e0a9561a38701588e38eec855a2.py"
+      "api": "./py/看看鸭.py"
     },
     {
       "key": "大师兄",
       "name": "师兄",
       "type": 3,
-      "api": "https://mpimg.cn/down.php/9f46cd2d278e847a096e1543fb81329b.py"
+      "api": "./py/大师兄.py"
     },
     {
       "key": "X影视",
       "name": "速影",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/055b3b514c2b65e33985cd31c5a6966b.py"
+      "api": "./py/X影视.py"
     },
     {
       "key": "屠夫影院",
       "name": "屠夫",
       "type": 3,
       "api": "csp_XBPQ",
-      "jar": "https://fastlink.cokey.xyz/f/YMXecM/XBPQ.jar",
+      "jar": "./jar/XBPQ.jar",
       "ext": {
         "请求头": "User-Agent$MOBILE_UA",
         "编码": "UTF-8",
@@ -221,7 +216,7 @@
       "name": "屁屁",
       "type": 3,
       "api": "csp_XBPQ",
-      "jar": "https://fastlink.cokey.xyz/f/YMXecM/XBPQ.jar",
+      "jar": "./jar/XBPQ.jar",
       "ext": {
         "简介": "简介：&&</div>",
         "分类url": "https://www.parrothatch.com/show/{cateId}-{area}-{by}-{class}-----{catePg}---{year}.html",
@@ -340,13 +335,13 @@
       "key": "酷我音乐",
       "name": "酷我",
       "type": 3,
-      "api": "https://pan.szfx.top/down.php/1f9243f0cdeb7576ed73768b870608ef.py"
+      "api": "./py/kuwo.py"
     },
     {
       "key": "音乐",
       "name": "听海",
       "type": 3,
-      "api": "https://wget.la/raw.githubusercontent.com/tushen6/Tomorrow/master/JS/tinghai.js"
+      "api": "./js/听海.js"
     },
     {
       "key": "听友听书",
