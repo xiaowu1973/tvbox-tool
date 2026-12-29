@@ -65,15 +65,16 @@
       "name": "北斗",
       "api": "csp_Bdjmcc",
       "type": 3,
-      "searchable": 0,
-      "quickSearch": 0,
+      "searchable": 1,
+      "quickSearch": 1,
       "filterable": 1
     },    
     {
       "key": "1905",
       "name": "1905",
       "type": 3,
-      "api": "./py/1905.py"
+      "searchable": 1,      
+      "api": "csp_Web1905"
     },
     {
       "key": "Acfun",
@@ -83,13 +84,13 @@
     },
     {
       "key": "Emby4K",
-      "name": "Emby4K",
+      "name": "Emby",
       "type": 3,
       "api": "./py/Emby4K.py"
     },
     {
       "key": "看客TV",
-      "name": "看客",
+      "name": "K客",
       "type": 3,
       "api": "./py/看客TV.py"
     },
@@ -226,33 +227,6 @@
       "type": 3,
       "api": "./py/X影视.py"
     },    
-    {
-      "key": "屠夫影院",
-      "name": "屠夫",
-      "type": 3,
-      "api": "csp_XBPQ",
-      "jar": "./jar/XBPQ.jar;md5;4d860d06ec233dbcb891b76055f099d5",
-      "ext": {
-       "请求头": "User-Agent$MOBILE_UA",
-       "编码": "UTF-8",
-       "分类": "电影$dianying#连续剧$lianxuju#综艺$zongyi#动漫$dongman#言情片$yanqingpian#",
-       "线路数组": "class=\"dvdyy-content__playlist clearfix column6\">&&</ul>",
-       "分类url": "http://k.jsgshtl.com/s/{cateId}/area/{area}/lang/{lang}/page/{catePg}/year/{year}.html",
-       "简介": ""
-      }
-    },
-    {
-      "key": "屁屁影院",
-      "name": "屁屁",
-      "type": 3,
-      "api": "csp_XBPQ",
-      "jar": "./jar/XBPQ.jar;md5;4d860d06ec233dbcb891b76055f099d5",
-      "ext": {
-       "简介": "简介：&&</div>",
-       "分类url": "https://www.parrothatch.com/show/{cateId}-{area}-{by}-{class}-----{catePg}---{year}.html",
-       "分类": "电影$1#电视剧$2#综艺$3#动漫$4#伦理片$36"
-      }
-    },
     {
       "key": "极风采集",
       "name": "极风",
