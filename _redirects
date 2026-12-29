@@ -1,0 +1,3 @@
+# Short interface URLs — served by Cloudflare Pages
+/config.json /ext/config.json 200
+/laozhang.json /ext/%E8%80%81%E5%BC%A0.json 200
