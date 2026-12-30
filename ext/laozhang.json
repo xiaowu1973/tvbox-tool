@@ -501,75 +501,6 @@
       }
     },
     {
-      "name": "777",
-      "type": 0,
-      "url": "https://jx.777jiexi.com/player/?url="
-    },
-    {
-      "name": "jsonplayer",
-      "type": 0,
-      "url": "https://jx.jsonplayer.com/player/?url="
-    },
-    {
-      "name": "xmflv",
-      "type": 0,
-      "url": "https://jx.xmflv.com/?url="
-    },
-    {
-      "name": "虾米",
-      "url": "http://localhost:5757/parse/虾米?url=",
-      "type": 1,
-      "ext": {
-        "flag": [
-          "qiyi",
-          "imgo",
-          "爱奇艺",
-          "奇艺",
-          "qq",
-          "qq 预告及花絮",
-          "腾讯",
-          "youku",
-          "优酷",
-          "pptv",
-          "PPTV",
-          "letv",
-          "乐视",
-          "leshi",
-          "mgtv",
-          "芒果",
-          "sohu",
-          "xigua",
-          "fun",
-          "风行"
-        ]
-      },
-      "header": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.54 Safari/537.36",
-        "Referer": "https://jx.xmflv.com"
-      }
-    },
-    {
-      "name": "json1",
-      "url": "http://localhost:5757/parse/json1?url=",
-      "type": 1,
-      "ext": {
-        "flag": [
-          "qiyi",
-          "imgo",
-          "爱奇艺",
-          "奇艺",
-          "qq",
-          "qq 预告及花絮",
-          "腾讯",
-          "youku",
-          "优酷"
-        ]
-      },
-      "header": {
-        "User-Agent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.91 Mobile Safari/537.36"
-      }
-    },
-    {
       "name": "web1",
       "url": "https://www.ckplayer.vip/jiexi/?url=",
       "type": 0,
@@ -591,123 +522,35 @@
       }
     },
     {
-      "name": "J1",
-      "url": "https://zy.qiaoji8.com/gouzi.php?url=",
+      "name": "超特",
       "type": 1,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
+      "url": "http://zxy-th1.jsszks.dpdns.org:8090/?url="
     },
     {
-      "name": "J2",
-      "url": "https://jxjson.icu/neibu.php?url=",
+      "name": "夏夜",
       "type": 1,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
+      "url": "https://183933.xyz/xiaye.php?url="
     },
     {
-      "name": "J芒果4k",
-      "url": "http://mg.itufm.top/mg.php?url=",
-      "type": 1,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "W花旗",
-      "url": "https://www.huaqi.live/?url=",
+      "name": "麒麟",
       "type": 0,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
+      "url": "https://free.maccms.xyz/?url="
     },
     {
-      "name": "W冰豆",
-      "url": "https://bd.jx.cn/?url=",
+      "name": "fy-ns4k",
       "type": 0,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
+      "url": "https://jx.lxyy.club/index.php?url="
     },
     {
-      "name": "W盘古",
-      "url": "https://www.playm3u8.cn/jiexi.php?url=",
+      "name": "API_LX",
       "type": 0,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
+      "url": "https://jx1.lxyy.club/index.php?url="
     },
     {
-      "name": "W1",
-      "url": "https://jx.xymp4.cc/?url=",
+      "name": "片库",
       "type": 0,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "W11",
-      "url": "https://www.ckplayer.vip/jiexi/?url=",
-      "type": 0,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "295关姐",
-      "url": "http://localhost:5759/295yun.php?url=",
-      "type": 1,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "腾讯关姐",
-      "url": "http://localhost:5759/tencent.php/?url=",
-      "type": 1,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "HGvip",
-      "url": "http://1.94.221.189:88/algorithm.php?url=",
-      "type": 1,
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "公众号：六趣",
-      "type": 1,
-      "url": "http://kmp.us.kg/api/?key=A2gODYCEHBd4tVLsbv&url=",
-      "ext": {
-        "flag": [
-          "qq",
-          "腾讯",
-          "qiyi",
-          "爱奇艺",
-          "奇艺",
-          "youku",
-          "优酷",
-          "sohu",
-          "搜狐",
-          "letv",
-          "乐视",
-          "mgtv",
-          "芒果",
-          "tnmb",
-          "seven",
-          "bilibili",
-          "1905",
-          "NetFilx"
-        ],
-        "header": {
-          "User-Agent": "okhttp/4.9.1"
-        }
-      }
-    }
+      "url": "https://kk123.seesee.sbs/player/?url="
+    }    
   ],
   "flags": [
     "youku",
