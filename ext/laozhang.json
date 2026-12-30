@@ -1,4 +1,7 @@
 {
+  "proxy": [
+    "^(?!localhost$).+"
+  ],
   "sites": [
     {
       "key": "py_douban",
