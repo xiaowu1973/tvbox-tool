@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - 页面不存在</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --accent: #409eff;
+            --bg: #121826;
+            --text: #e5e7eb;
+        }
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .wrap {
+            text-align: center;
+        }
+        .num {
+            font-size: 120px;
+            font-weight: bold;
+            color: var(--accent);
+            line-height: 1;
+        }
+        .tip {
+            margin: 16px 0 32px;
+            font-size: 18px;
+            opacity: 0.85;
+        }
+        .btns a {
+            display: inline-block;
+            padding: 10px 22px;
+            border-radius: 6px;
+            text-decoration: none;
+            margin: 0 8px;
+        }
+        .home {
+            background: var(--accent);
+            color: #fff;
+        }
+        .back {
+            border: 1px solid #444;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="num">404</div>
+        <p class="tip">抱歉，你访问的页面找不到了</p>
+        <div class="btns">
+            <a href="/" class="home">返回首页</a>
+            <a href="javascript:history.back()" class="back">返回上一页</a>
+        </div>
+    </div>
+</body>
+</html>
