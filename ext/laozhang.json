@@ -13,6 +13,24 @@
       "changeable": 0
     },
     {
+      "key": "py_xigua",
+      "name": "西瓜",
+      "type": 3,
+      "api": "./py/西瓜影院.py",
+      "searchable": 1,
+      "filterable": 1,
+      "changeable": 0
+    },
+    {
+      "key": "py_juzong",
+      "name": "剧踪",
+      "type": 3,
+      "api": "./py/剧踪影院.py",
+      "searchable": 1,
+      "filterable": 1,
+      "changeable": 0
+    },    
+    {
       "key": "红果短剧",
       "name": "红果",
       "type": 3,
