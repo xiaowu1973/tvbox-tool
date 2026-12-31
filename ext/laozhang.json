@@ -1,7 +1,6 @@
 {
-  "proxy": [
-    "^(?!localhost$).+"
-  ],
+  "spider": "./jar/pro.jar",
+  "wallpaper": "https://深色壁纸.xxooo.cf",
   "sites": [
     {
       "key": "py_douban",
@@ -29,216 +28,29 @@
       "searchable": 1,
       "filterable": 1,
       "changeable": 0
-    },    
+    },
     {
-      "key": "红果短剧",
-      "name": "红果",
+      "key": "油管jar",
+      "name": "油管jar",
       "type": 3,
       "api": "csp_ProxySpider",
       "searchable": 1,
       "quickSearch": 1,
+      "filterable": 1,
       "style": {
         "type": "rect",
         "ratio": 1.33
       },
       "ext": {
-        "class": "Hgtv"
-      },
-      "filterable": 1
-    },
-    {
-      "key": "cctv",
-      "name": "CCTV",
-      "type": 1,
-      "api": "https://zhangqun19.serv00.net/cctv.php",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "changeable": 1
-    },
-    {
-      "key": "exp_ai",
-      "name": "AI 平台",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 0,
-      "changeable": 0,
-      "ext": {
-        "class": "Ai"
-      }
-    },
-    {
-      "key": "油管so",
-      "name": "油管 | SO",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": {
-        "class": "Ytdl",
+        "class": "YoutubeSpider",
         "ext": {
-          "youtube_txt": "./lib/yt2.json"
-        },
-        "style": {
-          "type": "rect",
-          "ratio": 1.33
+          "youtube_txt": "./lib/youtube0418.txt"
         }
-      },
-      "filterable": 1
-    },
-    {
-      "key": "youtube_jar",
-      "name": "油管 | Jar",
-      "type": 3,
-      "api": "csp_Youtube",
-      "jar": "./jar/yt_Shawn.jar",
-      "style": {
-        "type": "rect",
-        "ratio": 1.5
-      },
-      "ext": {
-        "json": "./lib/yt2.json",
-        "lang": "zh-CN",
-        "region": "US"
-      }
-    },
-    {
-      "key": "油管py",
-      "name": "油管 | PY",
-      "type": 3,
-      "api": "./py/ytb.py",
-      "searchable": 1,
-      "quickSearch": 1,
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "ext": {
-        "count": "./lib/yt2.json",
-        "cookie": ""
-      },
-      "filterable": 1
-    },
-    {
-      "key": "油管webjartv",
-      "name": "油管网页",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "ext": {
-        "class": "YoutubeSpidertv",
-        "ext": "./lib/yt2.json"
-      },
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "filterable": 1
-    },
-    {
-      "key": "哔哩so",
-      "name": "哔哩哔哩",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "changeable": 1,
-      "ext": {
-        "class": "Bilibili",
-        "ext": "./lib/bilibili.json"
-      },
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      }
-    },
-    {
-      "key": "华人so",
-      "name": "华人视频",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "ext": {
-        "class": "Hua"
-      },
-      "filterable": 1
-    },
-    {
-      "key": "爱瓜实验",
-      "name": "爱瓜实验",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 0,
-      "ext": {
-        "class": "AiguaTV"
-      },
-      "filterable": 1
-    },
-    {
-      "key": "网页工具",
-      "name": "网页工具",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "ext": {
-        "class": "Yt"
-      },
-      "filterable": 1
-    },
-    {
-      "key": "HuyaLive",
-      "name": "虎牙直播",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 0,
-      "quickSearch": 0,
-      "filterable": 0,
-      "ext": {
-        "class": "HuyaLive"
-      }
-    },
-    {
-      "key": "TxtLiveList",
-      "name": "虎牙合集",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 0,
-      "quickSearch": 0,
-      "filterable": 0,
-      "ext": {
-        "class": "TxtLiveSpider",
-        "ext": "./lib/虎牙全集.txt"
-      }
-    },
-    {
-      "key": "采集全集",
-      "name": "采集全集",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "changeable": 1,
-      "ext": {
-        "class": "CJJH",
-        "ext": "./lib/cj.json"
       }
     },
     {
       "key": "捡的音乐新",
-      "name": "捡的音乐",
+      "name": "捡的音乐新",
       "type": 3,
       "api": "csp_ProxySpider",
       "searchable": 1,
@@ -254,73 +66,184 @@
       "filterable": 1
     },
     {
-      "key": "音乐实验",
-      "name": "音乐实验",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "changeable": 1,
-      "ext": {
-        "class": "AiTingSpider"
-      }
-    },
-    {
-      "key": "听书so",
-      "name": "听书达人",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "ext": {
-        "class": "TingShu"
-      },
-      "changeable": 1
-    },
-    {
-      "key": "三三小说",
-      "name": "三三小说",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "changeable": 1,
-      "ext": {
-        "class": "SanSanNovel"
-      }
-    },
-    {
-      "key": "七猫小说",
-      "name": "七猫小说",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "style": {
-        "type": "rect",
-        "ratio": 1.33
-      },
-      "changeable": 1,
-      "ext": {
-        "class": "NovelReader"
-      }
-    },
-    {
-      "key": "阅读源so",
-      "name": "阅读资源",
+      "key": "legado_novel",
+      "name": "📚 整合小说源",
       "type": 3,
       "api": "csp_ProxySpider",
       "ext": {
-        "class": "Lego",
+        "class": "LegadoSpider",
         "ext": "./lib/sources.json"
       },
       "style": {
         "type": "rect",
         "ratio": 1.33
+      }
+    },
+    {
+      "key": "爱瓜TV",
+      "name": "爱瓜TV",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/aigua1.php",
+      "searchable": 1,
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "旺旺短剧",
+      "name": "旺旺短剧",
+      "type": 1,
+      "api": "https://zhangqun1818.serv00.net/ww.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "searchable": 1,
+      "changeable": 0
+    },
+    {
+      "key": "采集集合",
+      "name": "采集集合",
+      "type": 4,
+      "api": "http://zhangqun1818.serv00.net/cj/cjjh.php",
+      "searchable": 1,
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "ext": "0",
+      "changeable": 1
+    },
+    {
+      "key": "js集合",
+      "name": "js集合",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/js.php",
+      "searchable": 1,
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "php集合",
+      "name": "php集合",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/php.php",
+      "searchable": 1,
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "python集合",
+      "name": "python集合",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/py.php",
+      "searchable": 1,
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "服务器油管",
+      "name": "服务器油管",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/yt/yt0021.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "searchable": 1,
+      "changeable": 1
+    },
+    {
+      "key": "油管播放列表1",
+      "name": "油管播放列表1",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/ytlb.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "searchable": 1,
+      "changeable": 1
+    },
+    {
+      "key": "油管播放列表2",
+      "name": "油管播放列表2",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/ytlb1.php",
+      "searchable": 1,
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "CNTV低分辨",
+      "name": "CNTV低分辨",
+      "type": 1,
+      "api": "https://zhangqun1818.serv00.net/cctv.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "影视文件播放",
+      "name": "影视文件播放",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/zh/2242.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "searchable": 1,
+      "changeable": 0
+    },
+    {
+      "key": "清单播放",
+      "name": "清单播放",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/zh/2243.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "油管清单播放",
+      "name": "油管清单播放",
+      "type": 4,
+      "api": "https://zhangqun1818.serv00.net/zh/yt/2243.php",
+      "style": {
+        "type": "rect",
+        "ratio": 1.33
+      },
+      "changeable": 1
+    },
+    {
+      "key": "TxtLiveList",
+      "name": "虎牙合集",
+      "type": 3,
+      "api": "csp_ProxySpider",
+      "searchable": 0,
+      "quickSearch": 0,
+      "filterable": 0,
+      "ext": {
+        "class": "TxtLiveSpider",
+        "ext": "./lib/虎牙全集.txt"
       }
     },
     {
@@ -338,113 +261,17 @@
       }
     },
     {
-      "key": "本地小说so",
-      "name": "本地小说",
+      "key": "哔哩lz",
+      "name": "哔哩lz",
       "type": 3,
       "api": "csp_ProxySpider",
-      "changeable": 1,
       "style": {
         "type": "rect",
         "ratio": 1.33
       },
+      "changeable": 1,
       "ext": {
-        "class": "NovelBd"
-      }
-    },
-    {
-      "key": "本地服务管理",
-      "name": "服务管理",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "ext": "ServerManager"
-    },
-    {
-      "key": "终端窗口",
-      "name": "终端窗口",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "class": "PureTermuxSpider"
-      }
-    },
-    {
-      "key": "csp_Dybj",
-      "name": "动态背景",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 0,
-      "quickSearch": 0,
-      "filterable": 0,
-      "ext": {
-        "class": "Dybj",
-        "ext": "1"
-      }
-    },
-    {
-      "key": "csp_Dybjt",
-      "name": "动态背景t",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 0,
-      "quickSearch": 0,
-      "filterable": 0,
-      "ext": {
-        "class": "Dybjt",
-        "title_scale": 1.0,
-        "font_scale": 1.0,
-        "tmdb_key": "d7040155454e7fdf547c4d889ebbcca7"
-      }
-    },
-    {
-      "key": "运行",
-      "name": "运行模块",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "class": "PureTermuxSpider",
-        "json": "./lib/xl.json"
-      }
-    },
-    {
-      "key": "UI模块",
-      "name": "管理模块",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 1,
-      "quickSearch": 1,
-      "filterable": 1,
-      "ext": {
-        "class": "Ui",
-        "ext": {
-          "tmdb_key": "d7040155454e7fdf547c4d889ebbcca7",
-          "theme": "emerald"
-        }
-      }
-    },
-    {
-      "key": "exp_ui",
-      "name": "实验替代UI源",
-      "type": 3,
-      "api": "csp_ProxySpider",
-      "searchable": 0,
-      "changeable": 0,
-      "ext": {
-        "class": "ExperimentUiSpider"
-      }
-    }
-  ],
-  "headers": [
-    {
-      "host": "mgtv.ottiptv.cc",
-      "header": {
-        "User-Agent": "okHttp/Mod-1.5.0.0",
-        "Referer": "https://mgtv.ottiptv.cc/"
+        "class": "Bilibili"
       }
     }
   ],
@@ -453,91 +280,6 @@
       "name": "解析聚合",
       "type": 3,
       "url": "Web"
-    },
-    {
-      "name": "JSON并发",
-      "url": "http://localhost:5757/parse/JSON并发?url=",
-      "type": 2,
-      "ext": {
-        "flag": [
-          "qiyi",
-          "imgo",
-          "爱奇艺",
-          "奇艺",
-          "qq",
-          "qq 预告及花絮",
-          "腾讯",
-          "youku",
-          "优酷",
-          "pptv",
-          "PPTV",
-          "letv",
-          "乐视",
-          "leshi",
-          "mgtv",
-          "芒果",
-          "sohu",
-          "xigua",
-          "fun",
-          "风行"
-        ]
-      },
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "JSON合集",
-      "url": "http://localhost:5757/parse/JSON合集?url=",
-      "type": 3,
-      "ext": {
-        "flag": [
-          "qiyi",
-          "imgo",
-          "爱奇艺",
-          "奇艺",
-          "qq",
-          "qq 预告及花絮",
-          "腾讯",
-          "youku",
-          "优酷",
-          "pptv",
-          "PPTV",
-          "letv",
-          "乐视",
-          "leshi",
-          "mgtv",
-          "芒果",
-          "sohu",
-          "xigua",
-          "fun",
-          "风行"
-        ]
-      },
-      "header": {
-        "User-Agent": "Mozilla/5.0"
-      }
-    },
-    {
-      "name": "web1",
-      "url": "https://www.ckplayer.vip/jiexi/?url=",
-      "type": 0,
-      "ext": {
-        "flag": [
-          "qiyi",
-          "imgo",
-          "爱奇艺",
-          "奇艺",
-          "qq",
-          "qq 预告及花絮",
-          "腾讯",
-          "youku",
-          "优酷"
-        ]
-      },
-      "header": {
-        "User-Agent": "Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.91 Mobile Safari/537.36"
-      }
     },
     {
       "name": "超特",
@@ -568,7 +310,7 @@
       "name": "片库",
       "type": 0,
       "url": "https://kk123.seesee.sbs/player/?url="
-    }    
+    } 
   ],
   "flags": [
     "youku",
@@ -587,25 +329,6 @@
     "migu"
   ],
   "rules": [
-    {
-      "name": "YouTube",
-      "hosts": [
-        "youtube.com",
-        "www.youtube.com",
-        "m.youtube.com",
-        "youtu.be",
-        "googlevideo.com",
-        "ytimg.com",
-        "i.ytimg.com",
-        "ggpht.com",
-        "yt3.ggpht.com",
-        "googleapis.com",
-        "youtubei.googleapis.com",
-        "userlocations.googleapis.com",
-        "gstatic.com",
-        "nhacmp3youtube.com"
-      ]
-    },
     {
       "name": "proxy",
       "hosts": [
@@ -761,62 +484,51 @@
     },
     {
       "name": "Quad9",
-      "url": "https://dns.quad9.net/dns-query",
+      "url": "https://dns.quad9.net/dns-quer",
       "ips": [
         "9.9.9.9",
         "149.112.112.112"
       ]
     }
   ],
+  "ads": [
+    "static-mozai.4gtv.tv",
+    "s3t3d2y8.afcdn.net"
+  ],
   "lives": [
     {
-      "name": "XingHuo",
-      "url": "./lib/XingHuo.txt",
-      "header": {
-        "Referer": "https://www.kds.tw/"
-      }
-    },
-    {
-      "name": "MY live-catvod",
-      "type": "0",
-      "ua": "okhttp/3.15",
-      "url": "./lib/tv.m3u"
-    },
-    {
-      "name": "MY live-catvod-local",
-      "type": "0",
-      "ua": "okhttp/3.15",
-      "url": "http://127.0.0.1:9978/file/lives/Live-catvod.txt"
-    },
-    {
-      "name": "MQiTV",
+      "name": "MQ",
       "api": "csp_MQiTV",
-      "jar": "./jar/fmMQiTV.jar",
-      "ext": "https://59.125.210.231:4433",
-      "playerType": 1,
-      "epg": "http://epg.112114.xyz/?ch={name}&date={date}"
+      "jar": "./jar/fm.jar",
+      "ext": [
+        {
+          "name": "MQiTV",
+          "url": "https://59.125.210.231:4433"
+        }
+      ]
     },
     {
-      "name": "肥羊国内直播",
-      "type": 3,
-      "api": "csp_Feiyang",
-      "url": "./lib/tv.m3u",
-      "ext": "https://mirror.ghproxy.com/https://raw.githubusercontent.com/lystv/fmapp/ok/apk/allinone/v7/allinone;md5;https://mirror.ghproxy.com/https://raw.githubusercontent.com/lystv/fmapp/ok/apk/allinone/v7/md5",
-      "jar": "./jar/custom_spider.jar"
+      "name": "政治时事",
+      "url": "http://zhangqun66.com/141.php"
+    },
+    {
+      "name": "野火直播",
+      "url": "https://zhangqun1818.serv00.net/zq/野火改.txt",
+      "epg": "https://epg.112114.xyz/?ch={name}&date={date}",
+      "logo": "https://epg.112114.xyz/logo/{name}.png"
     }
   ],
-  "disabled_wallpaper": "./img/0.jpg",
-  "wallpaper": "./img/0.jpg",
-  "spider": "./jar/pro.jar",
-  "logo": "./img/vox.gif",
   "warningText": "禁止任何商业用途，仅限个人学习爬虫原理使用@陆小凤。",
   "处理信息": {
-    "源接口地址": "https://clun.top/aa.json",
-    "接口名称": "laozhang",
-    "处理时间": "2026-12-30 15:30:19",
-    "下载文件数": 29,
-    "跳过文件数": 0,
-    "失败文件数": 0,
-    "完整性": "完整"
+    "源接口地址": "https://zhangqun1818.serv00.net/zq/api.json",
+    "接口名称": "老张",
+    "处理时间": "2026-12-31 15:13:58",
+    "下载文件数": 0,
+    "跳过文件数": 6,
+    "失败文件数": 1,
+    "完整性": "不完整，缺失 1 个文件（建议用本地包体检修复）",
+    "失败清单": [
+      "https://zhangqun1818.serv00.net/zq/野火改.txt (HTTP 404)"
+    ]
   }
 }
