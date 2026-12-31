@@ -517,18 +517,5 @@
       "epg": "https://epg.112114.xyz/?ch={name}&date={date}",
       "logo": "https://epg.112114.xyz/logo/{name}.png"
     }
-  ],
-  "warningText": "禁止任何商业用途，仅限个人学习爬虫原理使用@陆小凤。",
-  "处理信息": {
-    "源接口地址": "https://zhangqun1818.serv00.net/zq/api.json",
-    "接口名称": "老张",
-    "处理时间": "2026-12-31 15:13:58",
-    "下载文件数": 0,
-    "跳过文件数": 6,
-    "失败文件数": 1,
-    "完整性": "不完整，缺失 1 个文件（建议用本地包体检修复）",
-    "失败清单": [
-      "https://zhangqun1818.serv00.net/zq/野火改.txt (HTTP 404)"
-    ]
-  }
+  ]
 }
