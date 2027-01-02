@@ -1,5 +1,5 @@
 {
-  "spider": "./jar/vod.jar;md5;a0b99680ae145dbe99f36f428eed708a",
+  "spider": "./jar/wmz.jar;md5;0ea7427aa483d4814b22482fbe98333c",
   "wallpaper": "http://127.0.0.1:9978/proxy?do=wallpaper",
   "logo": "./img/logo.jpg",
   "danmaku": "http://127.0.0.1:9978/proxy?do=danmaku&name={name}&episode={episode}",
